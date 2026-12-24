@@ -22,7 +22,8 @@ var $=function(i){return document.getElementById(i)},q=new URLSearchParams(locat
 function t(e,a){return lang==='ar'?a:e}
 function paint(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('lg').textContent=t('عربي','English');
  document.querySelectorAll('[data-t]').forEach(function(e){var p=e.dataset.t.split('|');e.textContent=t(p[0],p[1])});
- $('ti').textContent=form?form.title:t('Branch report','بلاغ الفرع');$('no').textContent=form?(form.note||''):'';
+ var nm=function(v){var p=String(v||'').split('||');return (lang==='ar'?p[1]||p[0]:p[0]||p[1]||'').trim()};
+ $('ti').textContent=form?nm(form.title):t('Branch report','بلاغ الفرع');$('no').textContent=form?nm(form.note):'';document.title=$('ti').textContent+' | United Pharmacy';
  $('f').hidden=state!=='ready'&&state!=='sending';$('go').disabled=state==='sending';
  $('msg').textContent={load:t('Loading…','جارٍ التحميل…'),ready:'',sending:t('Sending…','جارٍ الإرسال…'),done:t('Your report was sent. Thank you.','تم إرسال البلاغ. شكرًا.'),closed:t('This link is closed or not valid.','اللينك مقفول أو غير صحيح.'),net:t('Could not reach the server. Check the internet and reload.','تعذر الاتصال بالخادم. تأكد من الإنترنت وأعد تحميل الصفحة.'),fail:t('Not sent. Please try again.','لم يتم الإرسال. حاول مرة أخرى.')}[state]||'';
  if(state==='fail')$('f').hidden=false}
@@ -30,7 +31,7 @@ $('lg').onclick=function(){lang=lang==='ar'?'en':'ar';paint()};
 paint();
 try{db=window.supabase.createClient('https://ctgrlgdughobzxvqmwnn.supabase.co','sb_publishable_L57jxcz4RJzK5e14rSHqfA_vbMmnFgg')}catch(e){state='net';paint();return}
 db.from('issue_forms').select('id,title,note,branches,open').eq('id',q.get('f')||'').maybeSingle().then(function(r){
- if(r.error){state='net'}else if(!r.data||!r.data.open){state='closed'}else{form=r.data;state='ready';$('br').innerHTML='<option value=""></option>';(form.branches||[]).forEach(function(b){var o=document.createElement('option');o.textContent=b;$('br').appendChild(o)})}paint()},function(){state='net';paint()});
+ if(r.error){state='net'}else if(!r.data||!r.data.open){state='closed'}else{form=r.data;state='ready';$('br').innerHTML='<option value=""></option>';(form.branches||[]).slice().sort(function(a,b){return String(a).localeCompare(String(b),undefined,{numeric:true})}).forEach(function(b){var o=document.createElement('option');o.textContent=b;$('br').appendChild(o)})}paint()},function(){state='net';paint()});
 $('f').onsubmit=function(e){e.preventDefault();state='sending';paint();
  db.from('issue_reports').insert({form_id:form.id,branch:$('br').value,reporter:$('nm').value.trim(),priority:$('pr').value,details:$('dt').value.trim()}).then(function(r){state=r.error?'fail':'done';paint()},function(){state='fail';paint()})};
 })();</script></body></html>

@@ -33,7 +33,7 @@ function auto(s){var from=/[\u0600-\u06FF]/.test(s)?'ar':'en';if(from===lang)ret
 function pick(s,machine){s=s||'';var p=s.split('|');if(p.length===2)return p[lang==='ar'?1:0].trim();return machine&&s?auto(s):s}
 function paint(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('lg').textContent=t('عربي','English');
  document.querySelectorAll('[data-t]').forEach(function(e){var p=e.dataset.t.split('|');e.textContent=t(p[0],p[1])});
- $('ti').textContent=form?pick(form.title,true):t('Branch report','بلاغ الفرع');$('no').textContent=form?pick(form.note,true):'';
+ $('ti').textContent=form?pick(form.title,true):t('Branch report','بلاغ الفرع');$('no').textContent=form?pick(form.note,true):'';if(form)document.title=$('ti').textContent+' | United Pharmacy';
  Array.prototype.forEach.call($('br').options,function(o){o.textContent=o.value?pick(o.value):t('Choose your branch','اختر الفرع')});
  $('again').hidden=state!=='done';$('pr').className=$('pr').value==='urgent'?'urg':'';
  $('f').hidden=state!=='ready'&&state!=='sending';$('go').disabled=state==='sending';

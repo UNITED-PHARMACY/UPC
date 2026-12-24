@@ -11761,6 +11761,7 @@ if(window.upApplyFeatures)window.upApplyFeatures();
 .sd-item[hidden]{display:none}
 .sd-foot{margin-top:auto;padding-top:14px;font-size:11px;color:rgba(232,237,255,.55);text-align:center}
 </style>
+<button type="button" id="navBtnDaily" hidden>Daily Sales</button>
 <div id="upSideWrap"><div class="sd-bg"></div><nav id="upSide" aria-label="القائمة الرئيسية"></nav></div>
 <script>
 (function(){
@@ -11769,7 +11770,7 @@ document.body.appendChild(wrap);
 var logo=document.getElementById('topbarLogo');
 var SEC=[
  {t:'Performance Management',i:[['navBtnDashboard','📊','لوحة المبيعات والتحليلات'],['navBtnFeedback','⭐','لوحة تقييمات العملاء'],['navBtnRadar','🎯','SALES RADAR','جديد']]},
- {t:'Operations Management',i:[['navBtnOpex','⚙️','التميز التشغيلي OPEX'],['navBtnReports','📑','التقارير والجداول'],['navBtnGroups','📦','مجموعات الأكواد']]},
+ {t:'Operations Management',i:[['navBtnDaily','🗓️','Daily Sales','جديد'],['navBtnOpex','⚙️','التميز التشغيلي OPEX'],['navBtnReports','📑','التقارير والجداول'],['navBtnGroups','📦','مجموعات الأكواد']]},
  {t:'Administration',i:[['navBtnTargetAdmin','🛠️','الإدارة']]}
 ];
 nav.innerHTML='<div class="sd-brand">'+(logo?'<img alt="" src="'+logo.src+'">':'')+'<div><b>United Pharmacy</b><small>OPERATIONAL EXCELLENCE</small></div></div>'+
@@ -13439,6 +13440,69 @@ function open(){if(!isAdmin())return;if(!box){box=document.createElement('div');
   if(el.dataset.st)db().from('issue_reports').update({status:el.value}).eq('id',el.dataset.st).then(function(r){if(r.error)alert(r.error.message);load()})})}
  box.hidden=false;draw();load()}
 nb.onclick=function(){var w=document.getElementById('upSideWrap');if(w)w.classList.remove('open');open()};
+})();
+</script>
+<div id="dsWrap" hidden>
+<style>#dsWrap{position:fixed;inset:0;z-index:9500;overflow:auto;background:#080f2b;color:#fff;padding:18px;text-align:center;direction:rtl}#dsWrap[hidden]{display:none}#dsWrap button,#dsWrap select{font:700 14px Cairo,sans-serif;padding:10px 16px;margin:4px;border-radius:10px;border:0;cursor:pointer;background:#1f3a68;color:#fff}#dsWrap button.go{background:#f7941d;color:#14215a}#dsCanvas{display:block;margin:14px auto;width:min(560px,100%);border-radius:16px}#dsNote{font-size:13px;line-height:1.9;color:#cbd5e1;max-width:620px;margin:auto}</style>
+<div><button type="button" id="dsClose">✕ رجوع للداشبورد</button><button type="button" id="dsAuto">من بيانات المبيعات</button><button type="button" id="dsUp">📥 رفع ملف Excel</button><button type="button" class="go" id="dsPng">🖼️ تحميل كصورة</button><input type="file" id="dsFile" accept=".xlsx,.xls,.csv" hidden></div>
+<canvas id="dsCanvas"></canvas><div id="dsNote"></div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},wrap=$('dsWrap'),cv=$('dsCanvas'),state=null;
+document.body.appendChild(wrap);
+/* key, label, scope, type */
+var M=[['total','Total Sales','d','n'],['cash','Cash','d','n'],['ins','Insurance','d','n'],['was','Wasfaty','d','n'],['near','Near Care','d','n'],
+['totAch','Total Ach %','m','p'],['cashAch','Cash Ach %','m','p'],['ads','ADS MTD','m','n'],['adsCash','ADS Cash MTD','m','n'],['apt','APT Cash MTD','m','n']];
+function compute(){
+ var rows=(typeof currentDataset!=='undefined'&&currentDataset&&currentDataset.allRows)||[];
+ var list=[],last='';
+ rows.forEach(function(r){var x=normalizeRow(r),d=x.dateObj&&x.dateObj.dayStr;if(d){list.push([d,x]);if(d>last)last=d}});
+ if(!last)return null;
+ var mon=last.slice(0,7),days={},ci={},near={},v={total:0,cash:0,ins:0,was:0},m={total:0,cash:0};
+ list.forEach(function(a){var d=a[0],x=a[1];if(d.slice(0,7)!==mon)return;days[d]=1;m.total+=x.net;
+  if(x.isCashChannel){m.cash+=x.net;if(!x.isReturn&&x.net>=0)ci[x.inv]=1}
+  if(d!==last)return;v.total+=x.net;
+  if(x.isCashChannel)v.cash+=x.net;else if(x.isWasfaty)v.was+=x.net;else if(x.isInsurance)v.ins+=x.net;
+  if(x.isNearCare)near[x.inv]=1});
+ var t={};try{t=JSON.parse(localStorage.getItem('up_opex_targets')||'{}')}catch(e){}
+ var day=+last.slice(8,10),dim=new Date(+last.slice(0,4),+last.slice(5,7),0).getDate();
+ var tc=+t.cash||0,tt=tc+(+t.wasfaty||0)+(+t.insurance||0),n=Object.keys(days).length,c=Object.keys(ci).length;
+ v.near=Object.keys(near).length;
+ v.totAch=tt?m.total/(tt*day/dim):null;v.cashAch=tc?m.cash/(tc*day/dim):null;
+ v.ads=m.total/n;v.adsCash=m.cash/n;v.apt=c?m.cash/c:0;
+ return {date:last,v:v,src:'auto',noTarget:!tt};
+}
+function fmt(x,t){if(x==null||isNaN(x))return'—';return t==='p'?(x*100).toFixed(1)+'%':Math.round(x).toLocaleString('en-US')}
+function box(g,x,y,w,h,c){g.fillStyle=c;g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,18);else g.rect(x,y,w,h);g.fill()}
+function draw(){
+ var W=1080,H=1350,g=cv.getContext('2d');cv.width=W;cv.height=H;g.direction='ltr';
+ g.fillStyle='#eef2fb';g.fillRect(0,0,W,H);box(g,30,30,1020,210,'#14215a');
+ var logo=$('topbarLogo');if(logo&&logo.complete&&logo.naturalWidth){box(g,60,70,230,130,'#fff');var s=Math.min(200/logo.naturalWidth,110/logo.naturalHeight);g.drawImage(logo,175-logo.naturalWidth*s/2,135-logo.naturalHeight*s/2,logo.naturalWidth*s,logo.naturalHeight*s)}
+ g.textAlign='right';g.fillStyle='#fff';g.font='800 72px Cairo,Segoe UI,Arial';g.fillText('Daily Sales',1010,135);
+ g.font='600 34px Cairo,Segoe UI,Arial';g.fillText(state?(state.date?'Last sales day: '+state.date:'From uploaded file'):'No data',1010,195);
+ var y=270;
+ [['d','LAST DAY','#117a6f'],['m','MONTH TO DATE','#156fa8']].forEach(function(sec){
+  g.textAlign='left';g.fillStyle=sec[2];g.font='800 30px Cairo,Segoe UI,Arial';g.fillText(sec[1],40,y+28);y+=46;
+  M.filter(function(r){return r[2]===sec[0]}).forEach(function(r){
+   box(g,30,y,1020,84,'#fff');g.fillStyle=sec[2];g.fillRect(30,y+14,10,56);
+   g.textAlign='left';g.fillStyle='#334155';g.font='700 34px Cairo,Segoe UI,Arial';g.fillText(r[1],70,y+54);
+   var x=state?state.v[r[0]]:null;g.textAlign='right';g.fillStyle=r[3]==='p'&&x!=null?(x>=1?'#079455':'#c2410c'):'#14215a';g.font='800 44px Segoe UI,Arial';g.fillText(fmt(x,r[3]),1015,y+58);y+=94});
+  y+=14});
+ $('dsNote').textContent=!state?'ارفع ملف المبيعات في الداشبورد، أو ارفع ملف Daily Sales من هنا.':state.src==='file'?'الأرقام من ملف Excel المرفوع.':'محسوبة من بيانات المبيعات المحمّلة.'+(state.noTarget?' أدخل تارجت الكاش ووصفتي والتأمين من «الإدارة» عشان تظهر نسب التحقيق.':' نسبة التحقيق = المحقق من أول الشهر ÷ المستهدف حتى آخر يوم.');
+}
+var KEYS={'total sales':'total','cash':'cash','insurance':'ins','wasfaty':'was','apt cash':'apt','apt cash mtd':'apt','total ach %':'totAch','cash ach %':'cashAch','ads mtd':'ads','ads cash mtd':'adsCash','near care':'near'};
+function open(){wrap.hidden=false;state=compute();draw();if(document.fonts)document.fonts.ready.then(draw)}
+$('navBtnDaily').onclick=open;
+$('dsClose').onclick=function(){wrap.hidden=true};
+$('dsAuto').onclick=function(){state=compute();draw()};
+$('dsUp').onclick=function(){$('dsFile').click()};
+$('dsFile').onchange=function(){var f=this.files[0],inp=this;if(!f)return;f.arrayBuffer().then(function(b){
+ var wb=XLSX.read(b,{type:'array'}),v={},found=0;
+ XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}).forEach(function(r){var k=KEYS[String(r[0]||'').trim().toLowerCase()],n=parseFloat(r[1]);if(k&&!isNaN(n)){v[k]=n;found++}});
+ if(!found){alert('الملف مفيهوش بنود Daily Sales المعروفة');return}
+ state={date:'',v:v,src:'file'};draw();inp.value=''})};
+$('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحميل');return}var a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='Daily Sales '+(state.date||'')+'.png';document.body.appendChild(a);a.click();a.remove()};
 })();
 </script>
 </body>

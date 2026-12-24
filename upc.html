@@ -13383,6 +13383,8 @@ function load(){err='';if(!db()){err=t('No server connection','لا يوجد ا�
   var e=r[0].error||r[1].error;if(e)err=t('Database is not ready. Run supabase-issues.sql once. ','قاعدة البيانات لسه مش جاهزة. شغّل ملف supabase-issues.sql مرة واحدة. ')+e.message;
   forms=r[0].data||[];reps=r[1].data||[];branches=(r[2].data&&r[2].data.value&&r[2].data.value.list)||[];hidden=(r[3].data&&r[3].data.value&&r[3].data.value.hidden)||[];draw()},function(){err=t('No server connection','لا يوجد اتصال بالخادم');draw()})}
 function base(){var v='';try{v=localStorage.getItem('up_report_url')||''}catch(e){}if(v)return v;return /^https?:/.test(location.protocol)?new URL('report.html',location.href).href:DEF}
+function slug(title){var b=title.split('|')[0].trim().replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'report',s=b,n=2;
+ while(forms.some(function(x){return x.id.toLowerCase()===s.toLowerCase()}))s=b+'-'+n++;return s}
 function link(f){return base()+'?f='+encodeURIComponent(f.id)+(ar()?'&lang=ar':'')}
 function ftitle(id){var f=forms.filter(function(x){return x.id===id})[0];return f?f.title:id}
 var S=[['new','New','جديد'],['doing','In progress','جاري الحل'],['done','Solved','تم الحل']];
@@ -13423,7 +13425,7 @@ function open(){if(!isAdmin())return;if(!box){box=document.createElement('div');
   if(a==='xl')excel();
   if(a==='addB'||d.bd!==undefined){var l=branches.slice();if(a==='addB'){var v=document.getElementById('isB').value.trim();if(!v||l.indexOf(v)>-1)return;l.push(v)}else l.splice(+d.bd,1);putSet('issue_branches',{list:l}).then(function(ok){if(ok){branches=l;var i=document.getElementById('isB');if(i)i.value='';draw()}})}
   if(a==='make'){var ti=document.getElementById('isT').value.trim();if(!ti||!branches.length)return alert(t('Add at least one branch and write a title.','ضيف فرع واحد على الأقل واكتب العنوان.'));
-   var row={id:Array.from(crypto.getRandomValues(new Uint8Array(8))).map(function(x){return x.toString(16).padStart(2,'0')}).join(''),title:ti,note:document.getElementById('isN').value.trim(),branches:branches,open:true};
+   var row={id:slug(ti),title:ti,note:document.getElementById('isN').value.trim(),branches:branches,open:true};
    db().from('issue_forms').insert(row).then(function(r){if(r.error)return alert(r.error.message);document.getElementById('isT').value='';document.getElementById('isN').value='';load()})}
   if(d.cp&&f){navigator.clipboard.writeText(link(f)).then(function(){b.textContent='✓'},function(){prompt('',link(f))})}
   if(d.wa&&f)window.open('https://wa.me/?text='+encodeURIComponent(f.title+'\n'+link(f)),'_blank');

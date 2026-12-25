@@ -13761,7 +13761,7 @@ $('scMg').onchange=function(){var fs=[].slice.call(this.files),el=this;Promise.a
 $('scX').onclick=function(){stop();$('sc').style.display='none'};
 var logoCache=null;
 function cleanLogo(src,cb){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;var x=c.getContext('2d');x.drawImage(im,0,0);try{var d=x.getImageData(0,0,c.width,c.height),q=d.data;for(var i=0;i<q.length;i+=4){var mn=Math.min(q[i],q[i+1],q[i+2]);if(mn>=225)q[i+3]=0;else if(mn>=200)q[i+3]=Math.round(q[i+3]*(225-mn)/25)}x.putImageData(d,0,0);cb(c.toDataURL('image/png'))}catch(e){cb(src)}};im.onerror=function(){cb(src)};im.src=src}
-function open(){$('sc').style.display='block';var tl=document.getElementById('topbarLogo'),lg=$('scLogo');if(tl&&tl.src&&lg){if(logoCache){lg.src=logoCache;lg.hidden=false}else cleanLogo(tl.src,function(u){logoCache=u;lg.src=u;lg.hidden=false})}drawPick();draw();$('scIn').focus()}
+function open(){$('sc').style.display='block';var tl=document.getElementById('topbarLogo'),lg=$('scLogo');if(tl&&tl.src&&lg){if(logoCache){lg.src=logoCache;lg.hidden=false}else cleanLogo(tl.src,function(u){logoCache=u;lg.src=u;lg.hidden=false})}var ib=$('scInbox');if(ib)ib.hidden=!isAdmin();drawPick();draw();$('scIn').focus()}
 function phBlock(){return task.phSet?'':'<div style="width:100%;background:var(--bg-main);border:2px solid #f97316;border-radius:12px;padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><b style="color:#fff">🏥 اسم الصيدلية (لازم تكتبه قبل الجرد):</b><input id="scPhIn" value="'+esc(task.ph||'')+'" style="flex:1;min-width:200px"><button id="scPhOk" class="on">✅ حفظ</button></div>'}
 function safeName(x){return String(x||'').replace(/[\\\/:*?"<>|]+/g,'_').trim()}
 function taskDraw(){var bx=$('scTaskBox'),mk=$('scMaker');if(!bx||!mk)return;if(!task){bx.hidden=true;mk.hidden=false;document.title='United Pharmacy Unified Dashboard';return}
@@ -13801,7 +13801,7 @@ $('scSend').onclick=async function(){
  msg('تم إرسال الجرد للإدارة ✅',1);
 };
 async function inboxLoad(){
- var Lst=$('scInList');if(!window.upSB){Lst.innerHTML='<div class="sub-m">لا يوجد اتصال بالخادم</div>';return}
+ var Lst=$('scInList');if(!isAdmin()){Lst.innerHTML='<div class="sub-m">شيتات الإدارة للمدير فقط</div>';return}if(!window.upSB){Lst.innerHTML='<div class="sub-m">لا يوجد اتصال بالخادم</div>';return}
  $('scInMsg').textContent='جاري التحميل...';
  var r=await window.upSB.from('count_submissions').select('*').order('id',{ascending:false}).limit(300);
  if(r.error){$('scInMsg').textContent='';return msg('تعذر التحميل: '+r.error.message,0)}
@@ -13904,6 +13904,70 @@ var last_=document.querySelector('.sd-item');if(last_){var btn=document.createEl
     resume();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
+</script>
+<script id="up-hub-module">
+(function(){
+ var NAV_KEY='up_nav';
+ function isAdmin(){try{var x=JSON.parse(sessionStorage.getItem('up_session')||'null');return !!(x&&x.t==='admin')}catch(e){return false}}
+ window.isAdmin=isAdmin;
+ function clickSide(re){var b=Array.prototype.filter.call(document.querySelectorAll('.sd-item'),function(x){return re.test(x.textContent)})[0];if(b)b.click();return !!b}
+
+ /* 1) remember the screen the user is on, and restore it after a reload */
+ document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('.sd-item[data-t],.topbar-nav-btn');
+  if(!b||b.id==='sdHub'||b.id==='sdAdminLogin'||b.id==='sdLogout')return;
+  if(/smart/i.test(b.textContent))return;
+  var id=b.dataset.t||b.id;if(!id)return;
+  try{localStorage.setItem(NAV_KEY,id)}catch(x){}
+ },true);
+ var tries=0,rt=setInterval(function(){
+  tries++;if(tries>80){clearInterval(rt);return}
+  var d=document.getElementById('dashboard');if(!d||!d.classList.contains('show'))return;
+  clearInterval(rt);
+  var id=null;try{id=localStorage.getItem(NAV_KEY)}catch(x){}
+  if(!id)return;
+  var el=document.querySelector('.sd-item[data-t="'+id+'"]')||document.getElementById(id);
+  if(el)setTimeout(function(){el.click()},500);
+ },400);
+
+ /* 2) one admin hub: every admin tool in one place, manager only */
+ var hub=document.createElement('div');hub.id='upHub';
+ hub.style.cssText='position:fixed;inset:0;z-index:99990;display:none;background:rgba(10,31,68,.55);backdrop-filter:blur(4px);overflow:auto;padding:28px 16px';
+ hub.innerHTML='<div style="max-width:1000px;margin:auto;background:#fff;border-radius:20px;padding:22px;color:#0a1f44;box-shadow:0 20px 60px rgba(0,0,0,.25)">'
+  +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:3px solid #f97316;padding-bottom:12px">'
+  +'<div><div style="font-size:22px;font-weight:800">🏛️ لوحة الإدارة</div><div style="font-size:13px;color:#0e7490">كل أدوات الإدارة في مكان واحد</div></div>'
+  +'<button id="upHubX" style="border:1px solid #cbd5e1;background:#fff;color:#0a1f44;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer">إغلاق ✕</button></div>'
+  +'<div id="upHubGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:16px"></div></div>';
+ document.body.appendChild(hub);
+ function tile(icon,label,run){var t=document.createElement('button');t.type='button';
+  t.style.cssText='display:flex;align-items:center;gap:10px;text-align:start;border:1px solid #cbd5e1;background:#f8fafc;border-radius:14px;padding:14px;font-weight:700;color:#0a1f44;cursor:pointer;font-size:14px';
+  t.onmouseenter=function(){t.style.borderColor='#14b8a6';t.style.background='#ecfeff'};t.onmouseleave=function(){t.style.borderColor='#cbd5e1';t.style.background='#f8fafc'};
+  t.innerHTML='<span style="font-size:22px">'+icon+'</span><span>'+label+'</span>';
+  t.onclick=function(){hub.style.display='none';run()};return t}
+ function openHub(){
+  var g=document.getElementById('upHubGrid');g.innerHTML='';
+  g.appendChild(tile('🧾','الجرد الذكي (Smart Count)',function(){clickSide(/smart/i)}));
+  g.appendChild(tile('📥','شيتات الجرد الواردة',function(){clickSide(/smart/i);setTimeout(function(){var b=document.getElementById('scInRef');if(b)b.click()},700)}));
+  g.appendChild(tile('🎯','مستهدفات الشهر',function(){if(window.targetAdminOpen)window.targetAdminOpen()}));
+  var seen={};
+  Array.prototype.forEach.call(document.querySelectorAll('.sd-item[data-t]'),function(b){var lbl=b.textContent.trim();if(!lbl||/smart/i.test(lbl)||seen[lbl])return;seen[lbl]=1;g.appendChild(tile('📂',lbl,function(){b.click()}))});
+  Array.prototype.forEach.call(document.querySelectorAll('.topbar-nav-btn'),function(b){var lbl=b.textContent.trim();if(!lbl||seen[lbl])return;seen[lbl]=1;g.appendChild(tile('🧭',lbl,function(){b.click()}))});
+  hub.style.display='block';
+ }
+ document.getElementById('upHubX')&&0;
+ hub.addEventListener('click',function(e){if(e.target===hub||e.target.id==='upHubX')hub.style.display='none'});
+
+ /* sidebar button that opens the hub (or asks for admin login first) */
+ var tries2=0,ht=setInterval(function(){
+  tries2++;if(tries2>80){clearInterval(ht);return}
+  var al=document.getElementById('sdAdminLogin');if(!al)return;
+  clearInterval(ht);
+  var hb=document.createElement('button');hb.type='button';hb.className='sd-item';hb.id='sdHub';
+  hb.innerHTML='<span class="ic">🏛️</span><span>لوحة الإدارة</span>';
+  hb.onclick=function(){if(isAdmin())openHub();else al.click()};
+  al.parentNode.insertBefore(hb,al);
+ },400);
 })();
 </script>
 </body>

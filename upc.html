@@ -13553,8 +13553,19 @@ $('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحم
 #scView{border-radius:16px;overflow:hidden;border:1px solid var(--border)}
 @media(max-width:640px){#sc .w>.r{gap:6px}#sc button{flex:1 1 auto}}
 </style>
+<style id="sc-brand">
+#sc{--bg-main:#071a33;--bg-card:#0c2140;--bg-card-hover:#12305a;--border:#1d4a6e;--accent:#14b8a6;--accent-light:#2dd4bf;--accent-glow:rgba(20,184,166,.3);--text-white:#ffffff;--text-light:#e2f0ff;--text-gray:#9cc3de;--text-dim:#5b8fb3;--red:#f43f5e;--green:#2dd4bf;background:linear-gradient(160deg,#061629,#0a2446)!important}
+#sc .w>.r:first-child{background:linear-gradient(135deg,#0a1f44 0%,#0b4a57 70%,#0d6f6a 100%);border-bottom:3px solid #f97316}
+#sc button.on{background:linear-gradient(135deg,#f97316,#fb923c);border-color:transparent;color:#fff;box-shadow:0 4px 15px rgba(249,115,22,.35)}
+#sc button:hover{border-color:#2dd4bf}
+#sc h3{border-right-color:#f97316}
+#scSum{color:#2dd4bf}
+#scIn{border-color:#f97316!important;box-shadow:0 0 0 4px rgba(249,115,22,.25)!important}
+#sc #scDel{color:#fb7185}
+#scLogo{background:transparent!important;padding:0!important;height:46px!important;width:auto;border-radius:0}
+</style>
 <div id="sc"><div class="w">
-<div class="r"><img id="scLogo" alt="" hidden style="height:40px;background:#fff;border-radius:10px;padding:3px"><h2 style="margin:0;flex:1">📦 Smart Count | الجرد الذكي</h2><button id="scRef" title="تحديث وأنت في نفس الصفحة">🔄 تحديث</button><button id="scX">✕ رجوع</button></div>
+<div class="r"><img id="scLogo" alt="" hidden style="height:46px"><h2 style="margin:0;flex:1">📦 Smart Count | الجرد الذكي</h2><button id="scRef" title="تحديث وأنت في نفس الصفحة">🔄 تحديث</button><button id="scX">✕ رجوع</button></div>
 <div class="r">١. تقرير رصد (Excel): <input type="file" id="scF" accept=".xlsx,.xls,.csv"></div>
 <div class="r" id="scMap" hidden></div>
 <div class="r">٢. قائمة أدوية هيئة الغذاء والدواء (Excel): <input type="file" id="scD" accept=".xlsx,.xls,.csv"></div>
@@ -13572,7 +13583,10 @@ $('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحم
 <div class="r" style="margin-top:8px"><button id="scMake" class="on">🔗 إنشاء رابط المهمة</button></div>
 <div class="r"><input id="scLink" readonly placeholder="الرابط هيظهر هنا" style="flex:1;direction:ltr;font-size:12px"><button id="scCp">📋 نسخ</button></div>
 <div style="font-size:12px;color:var(--text-gray)">الصيدلي يفتح الرابط من حسابه في الداشبورد ويجرد الأصناف بالباركود، وبعدين "حفظ جرد الجهاز" ويبعتلك الملف، وأنت تدمجه بـ "دمج أجهزة".</div></div>
-<div class="r"><button id="scXl" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scAu">📊 تقرير الجرد النهائي</button><button id="scSave">💾 حفظ جرد الجهاز</button><label>🔗 دمج أجهزة: <input type="file" id="scMg" accept=".json" multiple></label><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
+<div class="r"><button id="scXl" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scSend" class="on">📤 إرسال الجرد للإدارة</button><button id="scAu">📊 تقرير الجرد النهائي</button><button id="scSave">💾 حفظ جرد الجهاز</button><label>🔗 دمج أجهزة: <input type="file" id="scMg" accept=".json" multiple></label><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
+<div id="scInbox" class="r" style="flex-direction:column;align-items:stretch"><h3 style="margin:0">📥 شيتات الجرد الواردة</h3>
+<div class="r" style="margin:6px 0"><button id="scInRef" class="on">🔄 تحديث الشيتات</button><span id="scInMsg" style="font-size:13px;color:var(--text-gray)"></span></div>
+<div id="scInList"></div></div>
 <div id="scL"></div><h3>ملخص التشغيلات</h3><div class="t"><table id="scT"></table></div></div></div>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},KEY='up_smartcount',log=[],rasd=null,raw=[],sell=false,cam=null,last='',lastT=0;
@@ -13676,7 +13690,7 @@ async function brandedBook(sheets,file){
  });
  dl(await wb.xlsx.writeBuffer(),file);
 }
-$('scAu').onclick=function(){
+function buildSheets(){
  var U=real();if(!U.length)return msg('لا يوجد جرد',0);
  var clean=function(a){return a.map(function(v){return v==null?'':v})};
  var nameOf=function(g){var d=dbGet(g);return d?d[0]:''};
@@ -13696,12 +13710,16 @@ $('scAu').onclick=function(){
   {name:'بالتشغيلات',title:'تفصيل الجرد بالتشغيلات',head:['رقم الصنف (GTIN)','اسم الصنف','Batch','تاريخ الانتهاء','الكمية النهائية','المبيعات','كمية الرصد','الفرق','الحالة'],rows:bat}];
  if(ex.length)sheets.push({name:'الصلاحية',title:'أصناف تنتهي خلال 180 يوم',head:['الأيام المتبقية','تاريخ الانتهاء','اسم الصنف','GTIN','Batch','SN','الرف'],rows:ex});
  sheets.push({name:'سجل الجرد',title:'سجل العمليات',head:['الوقت','الرف','اسم الصنف','GTIN','SN','Batch','تاريخ الانتهاء','نوع العملية'],rows:lg});
- brandedBook(sheets,'final_count_'+new Date().toISOString().slice(0,10)+'.xlsx').catch(function(e){msg('تعذر التصدير: '+e.message,0)});
-};
+ return sheets;
+}
+function asData(L,rs,fn){var ol=log,or=rasd;log=L;rasd=rs;try{return fn()}finally{log=ol;rasd=or}}
+$('scAu').onclick=function(){var sh=buildSheets();if(!sh)return;brandedBook(sh,'final_count_'+new Date().toISOString().slice(0,10)+'.xlsx').catch(function(e){msg('تعذر التصدير: '+e.message,0)})};
 $('scSave').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(real())],{type:'application/json'}));a.download='count_'+($('scShelf').value.trim()||'device')+'.json';a.click()};
 $('scMg').onchange=function(){var fs=[].slice.call(this.files),el=this;Promise.all(fs.map(function(f){return f.text()})).then(function(T){var add=0,dup=0;try{T.forEach(function(t){JSON.parse(t).forEach(function(r){if(!/^\d{14}$/.test(r.g))return;var f=real().filter(function(q){return r.s?q.g===r.g&&q.s===r.s:q.id===r.id&&q.t===r.t&&q.g===r.g})[0];if(f){dup++;if(r.sold)f.sold=true}else{log.push(r);add++}})})}catch(e){return msg('ملف دمج غير صالح',0)}el.value='';save();draw();msg('تم دمج '+add+' علبة — مكرر: '+dup,1)})};
 $('scX').onclick=function(){stop();$('sc').style.display='none'};
-function open(){$('sc').style.display='block';var tl=document.getElementById('topbarLogo'),lg=$('scLogo');if(tl&&tl.src&&lg){lg.src=tl.src;lg.hidden=false}drawPick();draw();$('scIn').focus()}
+var logoCache=null;
+function cleanLogo(src,cb){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;var x=c.getContext('2d');x.drawImage(im,0,0);try{var d=x.getImageData(0,0,c.width,c.height),q=d.data;for(var i=0;i<q.length;i+=4){var mn=Math.min(q[i],q[i+1],q[i+2]);if(mn>=225)q[i+3]=0;else if(mn>=200)q[i+3]=Math.round(q[i+3]*(225-mn)/25)}x.putImageData(d,0,0);cb(c.toDataURL('image/png'))}catch(e){cb(src)}};im.onerror=function(){cb(src)};im.src=src}
+function open(){$('sc').style.display='block';var tl=document.getElementById('topbarLogo'),lg=$('scLogo');if(tl&&tl.src&&lg){if(logoCache){lg.src=logoCache;lg.hidden=false}else cleanLogo(tl.src,function(u){logoCache=u;lg.src=u;lg.hidden=false})}drawPick();draw();$('scIn').focus()}
 function taskDraw(){var bx=$('scTaskBox'),mk=$('scMaker');if(!bx||!mk)return;if(!task){bx.hidden=true;mk.hidden=false;return}
  mk.hidden=true;bx.hidden=false;var cnt={};log.forEach(function(r){if(r.skip||r.sold)return;cnt[r.g]=(cnt[r.g]||0)+1});
  var done=task.g.filter(function(g){return cnt[g]}).length;
@@ -13719,9 +13737,34 @@ $('scOkB').onclick=function(){var n=0;log.forEach(function(r){if(r.manual){delet
 $('scQ').oninput=function(){drawPick()};
 $('scPick').onchange=function(e){var g=e.target.dataset&&e.target.dataset.g;if(g){pickSel[g]=e.target.checked;$('scPickN').textContent='المختار: '+Object.keys(pickSel).filter(function(k){return pickSel[k]}).length}};
 $('scMake').onclick=function(){var g=Object.keys(pickSel).filter(function(k){return pickSel[k]});if(!g.length)return msg('اختار صنف واحد على الأقل',0);
- var nm=($('scTN').value||'جرد').trim();var b=btoa(unescape(encodeURIComponent(JSON.stringify({n:nm,g:g}))));
+ var nm=($('scTN').value||'جرد').trim();var tid=Date.now().toString(36);var b=btoa(unescape(encodeURIComponent(JSON.stringify({id:tid,n:nm,g:g}))));
  $('scLink').value=location.href.split('#')[0]+'#count='+b;$('scLink').select();msg('تم إنشاء الرابط — ابعته للصيادلة',1)};
 $('scCp').onclick=function(){var v=$('scLink').value;if(!v)return;var fb=function(){$('scLink').select();try{document.execCommand('copy')}catch(e){}msg('تم نسخ الرابط',1)};if(navigator.clipboard)navigator.clipboard.writeText(v).then(function(){msg('تم نسخ الرابط',1)},fb);else fb()};
+var inbox={};
+$('scSend').onclick=async function(){
+ if(!window.upSB)return msg('لا يوجد اتصال بالخادم — الإرسال للإدارة محتاج اتصال',0);
+ var L=real();if(!L.length)return msg('لا يوجد جرد لإرساله',0);
+ var who=(prompt('اسم الصيدلي / المسؤول عن الجرد:','')||'').trim();if(!who)return;
+ var pl={task:task?{id:task.id||'',n:task.n||''}:null,shelf:$('scShelf').value.trim(),by:who,log:L,rasd:rasd,at:new Date().toISOString()};
+ msg('جاري الإرسال...',2);
+ var r=await window.upSB.from('count_submissions').insert({task_id:pl.task?String(pl.task.id):'',task_name:pl.task?pl.task.n:'جرد حر',shelf:pl.shelf,submitted_by:who,payload:pl});
+ if(r.error)return msg('تعذر الإرسال: '+r.error.message,0);
+ msg('تم إرسال الجرد للإدارة ✅',1);
+};
+async function inboxLoad(){
+ var Lst=$('scInList');if(!window.upSB){Lst.innerHTML='<div>لا يوجد اتصال بالخادم</div>';return}
+ $('scInMsg').textContent='جاري التحميل...';
+ var r=await window.upSB.from('count_submissions').select('*').order('id',{ascending:false}).limit(300);
+ if(r.error){$('scInMsg').textContent='';return msg('تعذر التحميل: '+r.error.message,0)}
+ var data=r.data||[],G={},order=[];inbox={};
+ data.forEach(function(x){inbox[x.id]=x;var k=x.task_id||('free_'+x.id);if(!G[k]){G[k]={n:x.task_name||'جرد حر',items:[]};order.push(k)}G[k].items.push(x)});
+ $('scInMsg').textContent='مهام: '+order.length+' | شيتات: '+data.length;
+ Lst.innerHTML=order.map(function(k){var g=G[k];return'<div style="border:1px solid var(--border);border-radius:14px;padding:12px;margin:8px 0;background:var(--bg-card-hover)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="color:#f97316">🧾 '+esc(g.n)+'</b><span style="color:var(--text-gray)">'+g.items.length+' شيت</span></div>'+g.items.map(function(x){var n=((x.payload||{}).log||[]).length;return'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:10px"><span>📄 '+esc(x.submitted_by||'—')+' — '+esc(x.shelf||'بدون رف')+' — '+n+' عملية — '+esc(new Date(x.created_at).toLocaleString('en-GB'))+'</span><span><button data-rep="'+x.id+'">📊 تقرير منظم</button> <button data-mrg="'+x.id+'">🔗 دمج في جردي</button></span></div>'}).join('')+'</div>'}).join('')||'<div>مفيش شيتات واردة</div>';
+}
+$('scInRef').onclick=inboxLoad;
+$('scInList').onclick=function(e){var b=e.target.closest('button');if(!b)return;var x=inbox[b.dataset.rep||b.dataset.mrg];if(!x)return;var pl=x.payload||{};
+ if(b.dataset.rep){var sh=asData(pl.log||[],pl.rasd||null,buildSheets);if(!sh)return;brandedBook(sh,'count_'+(x.task_id||'free')+'_'+x.id+'.xlsx').catch(function(e){msg('تعذر التصدير: '+e.message,0)})}
+ else{var add=0,dup=0;(pl.log||[]).forEach(function(q){var f=real().filter(function(z){return q.s?z.g===q.g&&z.s===q.s:z.id===q.id&&z.t===q.t&&z.g===q.g})[0];if(f)dup++;else{log.push(q);add++}});save();draw();msg('تم دمج '+add+' علبة — مكرر: '+dup,1)}};
 var last_=document.querySelector('.sd-item');if(last_){var btn=document.createElement('button');btn.type='button';btn.className='sd-item';btn.innerHTML='<span class="ic">📦</span><span dir="ltr">SMART COUNT</span>';btn.onclick=function(){var c=document.querySelector('#navMenuBtn');document.body.click();open()};last_.parentNode.appendChild(btn)}
 })();</script>
 

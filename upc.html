@@ -13529,14 +13529,17 @@ $('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحم
 <div class="r"><input id="scIn" placeholder="امسح هنا بقارئ 2D ثم Enter" autocomplete="off"></div>
 <div id="scView" style="max-width:420px;margin:auto"></div><div id="scMsg" aria-live="assertive"></div>
 <div class="r" id="scSum"></div>
-<div class="r"><button id="scXl">⬇️ تصدير Excel</button><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
+<div class="r"><button id="scRsd" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scXl" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scAu">📊 تقرير التدقيق</button><button id="scSave">💾 حفظ جرد الجهاز</button><label>🔗 دمج أجهزة: <input type="file" id="scMg" accept=".json" multiple></label><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
 <div id="scL"></div><h3>ملخص التشغيلات</h3><div class="t"><table id="scT"></table></div></div></div>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},KEY='up_smartcount',log=[],rasd=null,raw=[],sell=false,cam=null,last='',lastT=0;
 try{var sv=JSON.parse(localStorage.getItem(KEY)||'{}');log=sv.log||[];rasd=sv.rasd||null}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({log:log,rasd:rasd}))}catch(e){msg('⚠️ الحفظ على الجهاز فشل — صدّر الملف الآن',0)}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
-function msg(t,ok){var m=$('scMsg');m.textContent=t;m.style.background=ok===1?'#0b6b45':ok===2?'#8a5a00':'#9b1c31';if(navigator.vibrate)navigator.vibrate(ok===1?60:[150,80,150])}
+var ac;function beep(ok){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var n=ok===1?1:ok===2?2:3;for(var i=0;i<n;i++){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok===1?1200:ok===2?700:300;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.18);o.stop(ac.currentTime+i*.18+.12)}}catch(e){}}
+function days(x){return Math.ceil((new Date(x+'T23:59:59')-new Date())/864e5)}
+function cold(n){return/insulin|novorapid|novomix|lantus|levemir|toujeo|tresiba|humalog|humulin|apidra|mixtard|actrapid|ozempic|victoza|trulicity|mounjaro|vaccine/i.test(n||'')}
+function msg(t,ok){beep(ok);var m=$('scMsg');m.textContent=t;m.style.background=ok===1?'#0b6b45':ok===2?'#8a5a00':'#9b1c31';if(navigator.vibrate)navigator.vibrate(ok===1?60:[150,80,150])}
 function gtinOk(g){var s=0;for(var i=0;i<13;i++)s+=+g[i]*(i%2?1:3);return(10-s%10)%10===+g[13]}
 function parse(c){c=c.replace(/^\](d2|C1|Q3)/,'').replace(/^[\x1d]+/,'').trim();
  if(/^(\d{8}|\d{12,14})$/.test(c)){var g=('000000'+c).slice(-14);return gtinOk(g)?{g:g,lin:true}:null}
@@ -13551,10 +13554,13 @@ function scan(c){if(/[\u0600-\u06FF]/.test(c))return msg('❌ لغة الكيب�
  c=c.replace(/<GS>|\{GS\}|[~|\u241d ]/g,'\x1d');var o=parse(c);if(!o)return msg('❌ لم تُسجل — المقروء ('+c.length+' حرف): '+c.replace(/\x1d/g,' [GS] ')+(c.indexOf('\x1d')<0?' — لا يوجد فاصل GS':''),0);
  var f=o.s&&log.filter(function(r){return r.g===o.g&&r.s===o.s})[0];
  if(f){if(sell&&!f.sold){log.push({ref:log.indexOf(f),undoSale:true,g:o.g,s:'',skip:true});f.sold=true;save();draw();return msg('🛒 تم خصم العلبة كمبيعة',2)}return msg('⚠️ العلبة دي اتمسحت قبل كده — لم تُحسب',2)}
- o.sold=sell;o.sh=$('scShelf').value.trim();o.t=new Date().toLocaleString('en-GB');log.push(o);save();draw();
+ o.id=Date.now()+'-'+Math.random().toString(36).slice(2,8);o.sold=sell;o.sh=$('scShelf').value.trim();o.t=new Date().toLocaleString('en-GB');log.push(o);save();draw();
  var exp=o.x&&new Date(o.x+'T23:59:59')<new Date();
  if(o.lin)return msg('⚠️ باركود خطي: بدون تشغيلة وسيريال، ولا يدخل ملف رصد',2);
  if(exp)return msg('⛔ منتهي الصلاحية '+o.x+' — اعزل العلبة',0);
+ var nm=(db[o.g]||[''])[0]||(rasd&&rasd[K(o.g,o.b)]||{}).n;
+ if(cold(nm))return msg('❄️ صنف تبريد (٢–٨°): '+nm+' — رجّعه التلاجة'+(rasd&&!rasd[K(o.g,o.b)]?' — ❌ تشغيلته غير موجودة في رصد':''),2);
+ if(o.x&&days(o.x)<=90&&!(rasd&&!rasd[K(o.g,o.b)]))return msg('⏳ قرب انتهاء: باقي '+days(o.x)+' يوم — '+(nm||o.g)+' — '+o.b,2);
  if(rasd&&!rasd[K(o.g,o.b)])return msg('❌ الصنف أو التشغيلة '+o.b+' غير موجودة في تقرير رصد',0);
  msg((sell?'🛒 بيع: ':'✅ ')+(db[o.g]?db[o.g][0]+(db[o.g][1]?' — '+db[o.g][1]+' SAR':'')+' — ':o.g+' — ')+(rasd?'مطابق لرصد — ':'')+o.b+(Object.keys(db).length&&!db[o.g]?' — ⚠️ غير موجود في قائمة الهيئة':''),1)}
 function rows(){var m={};function at(k,g,b){return m[k]||(m[k]={g:g,b:b,n:'',c:0,sold:0,r:0})}
@@ -13582,7 +13588,8 @@ $('scF').onchange=function(){var f=this.files[0];if(!f)return;f.arrayBuffer().th
   var t={},skip=0;raw.forEach(function(r){var d=String(r[c.g]).trim(),q=Number(String(r[c.q]).replace(/,/g,''));if(!/^\d{8,14}$/.test(d)||!String(r[c.b]).trim()||!isFinite(q)){skip++;return}
    var g=('000000'+d).slice(-14),k=K(g,r[c.b]);(t[k]||(t[k]={g:g,b:String(r[c.b]).trim(),n:c.n?String(r[c.n]):'',q:0})).q+=q});
   if(!Object.keys(t).length)return msg('لم أقرأ أي صف صحيح — راجع اختيار الأعمدة',0);rasd=t;M.hidden=true;save();draw();msg('تم تحميل '+Object.keys(t).length+' تشغيلة من رصد'+(skip?' — صفوف متجاهلة: '+skip:''),skip?2:1)}})};
-$('scIn').onkeydown=function(e){if(e.key==='F8'){e.preventDefault();this.value+='\x1d'}else if(e.ctrlKey&&(e.key===']'||e.code==='BracketRight')){e.preventDefault();this.value+='\x1d'}else if(e.key==='Enter'){e.preventDefault();if(this.value)scan(this.value);this.value=''}};
+function en(e){var c=e.code,m;if((m=/^Key([A-Z])$/.exec(c)))return e.shiftKey?m[1]:m[1].toLowerCase();if((m=/^(?:Digit|Numpad)([0-9])$/.exec(c)))return m[1];return{Minus:'-',Slash:'/',Period:'.',Space:' '}[c]||''}
+$('scIn').onkeydown=function(e){var m=/^(?:Key([A-Z])|Digit(\d))$/.exec(e.code||'');if(m&&/[\u0600-\u06FF]/.test(e.key)){e.preventDefault();this.value+=m[2]||(e.shiftKey!==e.getModifierState('CapsLock')?m[1]:m[1].toLowerCase());return}if(!e.ctrlKey&&!e.altKey&&/[^\x00-\x7f]/.test(e.key)&&en(e)){e.preventDefault();this.value+=en(e)}else if(e.key==='F8'){e.preventDefault();this.value+='\x1d'}else if(e.ctrlKey&&(e.key===']'||e.code==='BracketRight')){e.preventDefault();this.value+='\x1d'}else if(e.key==='Enter'){e.preventDefault();if(this.value)scan(this.value);this.value=''}};
 function mode(v){sell=v;$('scM0').className=v?'':'on';$('scM1').className=v?'on':''}
 $('scM0').onclick=function(){mode(false)};$('scM1').onclick=function(){mode(true)};
 function stop(){if(cam){var c=cam;cam=null;c.stop().then(function(){c.clear()}).catch(function(){})}}
@@ -13591,12 +13598,18 @@ function start(){cam=new Html5Qrcode('scView',{formatsToSupport:[6,0,9,10,5],exp
 $('scCam').onclick=function(){if(cam)return stop();if(window.Html5Qrcode)return start();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';s.onload=start;s.onerror=function(){msg('تعذر تحميل قارئ الكاميرا',0)};document.head.appendChild(s)};
 $('scUn').onclick=function(){var r=log.pop();if(!r)return;if(r.undoSale)log[r.ref].sold=false;save();draw();msg('تم التراجع عن آخر عملية',2)};
 $('scDel').onclick=function(){if(confirm('مسح كل الجرد؟ (تقرير رصد يفضل)')){log=[];save();draw()}};
-$('scXl').onclick=function(){if(!log.length)return msg('لا يوجد جرد للتصدير',0);var w=XLSX.utils.book_new(),add=function(n,a){XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(a),n)};
- var U=log.filter(function(r){return!r.skip});
- add('Rasd',[['GTIN','SN','BN','XD']].concat(U.filter(function(r){return!r.sold&&!r.lin&&(!rasd||rasd[K(r.g,r.b)])}).map(function(r){return[r.g,r.s,r.b,r.x]})));
- add('Compare',[['GTIN','Name','Batch','Net','Sold','Rasd','Diff','Status']].concat(rows().map(function(a){return[a.g,a.n,a.b,a.c,a.sold,rasd?a.r:'',rasd?a.d:'',a.st]})));
- add('Log',[['Time','Shelf','GTIN','SN','BN','XD','Sold']].concat(U.map(function(r){return[r.t,r.sh,r.g,r.s||'',r.b||'',r.x||'',r.sold?'YES':'']})));
- XLSX.writeFile(w,'SmartCount_'+new Date().toISOString().slice(0,10)+'.xlsx')};
+function book(sheets,file){var w=XLSX.utils.book_new();sheets.forEach(function(x){var h=XLSX.utils.aoa_to_sheet(x[1]);for(var c in h)if(c[0]!=='!'&&h[c].t==='s')h[c].z='@';XLSX.utils.book_append_sheet(w,h,x[0])});var u=document.createElement('a');u.href=URL.createObjectURL(new Blob([XLSX.write(w,{bookType:'xlsx',type:'array'})]));u.download=file;u.click()}
+function real(){return log.filter(function(r){return!r.skip})}
+$('scXl').onclick=function(){var m={},exp=0,out=0;real().forEach(function(r){if(r.sold||r.lin)return;var k=K(r.g,r.b);if(rasd&&!rasd[k]){out++;return}if(days(r.x)<0)exp++;(m[k]||(m[k]=[r.g,String(r.b),0]))[2]++});
+ var L=Object.keys(m).map(function(k){return[m[k][0],m[k][1],String(m[k][2])]});if(!L.length)return msg('لا توجد علب صالحة للتصدير',0);
+ if(!confirm('فحص قبل التصدير\nتشغيلات: '+L.length+'\nعلب مستبعدة (غير موجودة في رصد): '+out+'\nعلب منتهية داخل الملف: '+exp+(rasd?'':'\n⚠️ لم ترفع تقرير رصد')+'\nتكمل؟'))return;
+ book([['Sheet1',[['GTIN','BN','Quantity']].concat(L)]],'rsd.xlsx')};
+$('scAu').onclick=function(){var U=real();if(!U.length)return msg('لا يوجد جرد',0);var nm=function(r){return(db[r.g]||[''])[0]};
+ book([['Compare',[['GTIN','Name','Batch','Net','Sold','Rasd','Diff','Status']].concat(rows().map(function(a){return[a.g,a.n||(db[a.g]||[''])[0],a.b,a.c,a.sold,rasd?a.r:'',rasd?a.d:'',a.st]}))],
+ ['Expiry',[['Days','XD','Name','GTIN','BN','SN','Shelf']].concat(U.filter(function(r){return r.x&&!r.sold&&days(r.x)<=180}).sort(function(a,b){return a.x<b.x?-1:1}).map(function(r){return[days(r.x),r.x,nm(r),r.g,r.b,r.s,r.sh]}))],
+ ['Log',[['Time','Shelf','Name','GTIN','SN','BN','XD','Sold']].concat(U.map(function(r){return[r.t,r.sh,nm(r),r.g,r.s||'',r.b||'',r.x||'',r.sold?'YES':'']}))]],'audit_'+new Date().toISOString().slice(0,10)+'.xlsx')};
+$('scSave').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(real())],{type:'application/json'}));a.download='count_'+($('scShelf').value.trim()||'device')+'.json';a.click()};
+$('scMg').onchange=function(){var fs=[].slice.call(this.files),el=this;Promise.all(fs.map(function(f){return f.text()})).then(function(T){var add=0,dup=0;try{T.forEach(function(t){JSON.parse(t).forEach(function(r){if(!/^\d{14}$/.test(r.g))return;var f=real().filter(function(q){return r.s?q.g===r.g&&q.s===r.s:q.id===r.id&&q.t===r.t&&q.g===r.g})[0];if(f){dup++;if(r.sold)f.sold=true}else{log.push(r);add++}})})}catch(e){return msg('ملف دمج غير صالح',0)}el.value='';save();draw();msg('تم دمج '+add+' علبة — مكرر: '+dup,1)})};
 $('scX').onclick=function(){stop();$('sc').style.display='none'};
 function open(){$('sc').style.display='block';draw();$('scIn').focus()}
 var last_=document.querySelector('.sd-item');if(last_){var btn=document.createElement('button');btn.type='button';btn.className='sd-item';btn.innerHTML='<span class="ic">📦</span><span dir="ltr">SMART COUNT</span>';btn.onclick=function(){var c=document.querySelector('#navMenuBtn');document.body.click();open()};last_.parentNode.appendChild(btn)}

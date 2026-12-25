@@ -13547,7 +13547,7 @@ function parse(c){c=c.replace(/^\](d2|C1|Q3)/,'').replace(/^[\x1d]+/,'').trim();
  o.x=y+'-'+o.x.substr(2,2)+'-'+('0'+(dd||end)).slice(-2);return o}
 var K=function(g,b){return g+'|'+String(b||'').trim().toUpperCase()};
 function scan(c){if(/[\u0600-\u06FF]/.test(c))return msg('❌ لغة الكيبورد عربي — حوّلها English وامسح تاني',0);
- c=c.replace(/<GS>|\{GS\}|[~|\u241d]/g,'\x1d');var o=parse(c);if(!o)return msg('❌ لم تُسجل — المقروء ('+c.length+' حرف): '+c.replace(/\x1d/g,' [GS] ')+(c.indexOf('\x1d')<0?' — لا يوجد فاصل GS':''),0);
+ c=c.replace(/<GS>|\{GS\}|[~|\u241d ]/g,'\x1d');var o=parse(c);if(!o)return msg('❌ لم تُسجل — المقروء ('+c.length+' حرف): '+c.replace(/\x1d/g,' [GS] ')+(c.indexOf('\x1d')<0?' — لا يوجد فاصل GS':''),0);
  var f=o.s&&log.filter(function(r){return r.g===o.g&&r.s===o.s})[0];
  if(f){if(sell&&!f.sold){log.push({ref:log.indexOf(f),undoSale:true,g:o.g,s:'',skip:true});f.sold=true;save();draw();return msg('🛒 تم خصم العلبة كمبيعة',2)}return msg('⚠️ العلبة دي اتمسحت قبل كده — لم تُحسب',2)}
  o.sold=sell;o.sh=$('scShelf').value.trim();o.t=new Date().toLocaleString('en-GB');log.push(o);save();draw();

@@ -13554,19 +13554,33 @@ $('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحم
 @media(max-width:640px){#sc .w>.r{gap:6px}#sc button{flex:1 1 auto}}
 </style>
 <div id="sc"><div class="w">
-<div class="r"><h2 style="margin:0;flex:1">📦 Smart Count | الجرد الذكي</h2><button id="scRef" title="تحديث وأنت في نفس الصفحة">🔄 تحديث</button><button id="scX">✕ رجوع</button></div>
+<div class="r"><img id="scLogo" alt="" hidden style="height:40px;background:#fff;border-radius:10px;padding:3px"><h2 style="margin:0;flex:1">📦 Smart Count | الجرد الذكي</h2><button id="scRef" title="تحديث وأنت في نفس الصفحة">🔄 تحديث</button><button id="scX">✕ رجوع</button></div>
 <div class="r">١. تقرير رصد (Excel): <input type="file" id="scF" accept=".xlsx,.xls,.csv"></div>
 <div class="r" id="scMap" hidden></div>
 <div class="r">٢. قائمة أدوية هيئة الغذاء والدواء (Excel): <input type="file" id="scD" accept=".xlsx,.xls,.csv"></div>
 <div class="r"><input id="scShelf" placeholder="اسم الرف"><button id="scM0" class="on">جرد مخزون</button><button id="scM1">بيع أثناء الجرد</button><button id="scCam">📷 الكاميرا</button></div>
+<div class="r">🔒 باتش ثابت: <input id="scLB" placeholder="رقم الباتش" style="max-width:200px;direction:ltr"> <input id="scLX" type="date" style="max-width:180px"> <button id="scLC">🧹 فك القفل</button> <button id="scOkB">✅ اعتماد الباتشات اليدوية</button></div>
 <div class="r"><input id="scIn" placeholder="امسح هنا بقارئ 2D ثم Enter" autocomplete="off"></div>
 <div id="scView" style="max-width:420px;margin:auto"></div><div id="scMsg" aria-live="assertive"></div>
 <div class="r" id="scSum"></div>
+<div id="scTaskBox" class="r" hidden style="flex-direction:column;align-items:stretch"></div>
+<div id="scMaker" class="r" style="flex-direction:column;align-items:stretch"><h3 style="margin:0">🧾 مهمة جرد للصيادلة</h3>
+<div class="r" style="margin:6px 0"><input id="scTN" placeholder="اسم المهمة (مثال: جرد أدوية الكشف)" style="flex:1"></div>
+<input id="scQ" placeholder="ابحث باسم الصنف أو الباركود">
+<div id="scPickN" style="font-weight:700;color:var(--accent-light);margin:6px 0">المختار: 0</div>
+<div id="scPick" style="max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:12px"></div>
+<div class="r" style="margin-top:8px"><button id="scMake" class="on">🔗 إنشاء رابط المهمة</button></div>
+<div class="r"><input id="scLink" readonly placeholder="الرابط هيظهر هنا" style="flex:1;direction:ltr;font-size:12px"><button id="scCp">📋 نسخ</button></div>
+<div style="font-size:12px;color:var(--text-gray)">الصيدلي يفتح الرابط من حسابه في الداشبورد ويجرد الأصناف بالباركود، وبعدين "حفظ جرد الجهاز" ويبعتلك الملف، وأنت تدمجه بـ "دمج أجهزة".</div></div>
 <div class="r"><button id="scXl" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scAu">📊 تقرير الجرد النهائي</button><button id="scSave">💾 حفظ جرد الجهاز</button><label>🔗 دمج أجهزة: <input type="file" id="scMg" accept=".json" multiple></label><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
 <div id="scL"></div><h3>ملخص التشغيلات</h3><div class="t"><table id="scT"></table></div></div></div>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},KEY='up_smartcount',log=[],rasd=null,raw=[],sell=false,cam=null,last='',lastT=0;
 try{var sv=JSON.parse(localStorage.getItem(KEY)||'{}');log=sv.log||[];rasd=sv.rasd||null}catch(e){}
+var task=null,pickSel={};try{task=JSON.parse(localStorage.getItem(KEY+'_task')||'null')}catch(e){}
+var mh=/^#count=(.+)$/.exec(location.hash||'');
+if(mh){try{task=JSON.parse(decodeURIComponent(escape(atob(mh[1]))));task.g=(task.g||[]).map(function(g){return('000000'+String(g)).slice(-14)});localStorage.setItem(KEY+'_task',JSON.stringify(task));localStorage.setItem('up_resume',JSON.stringify({overlay:'smart'}))}catch(e){task=null}history.replaceState(null,'',location.pathname+location.search)}
+function lockX(){var v=$('scLX').value;return v?v.slice(2,4)+v.slice(5,7)+v.slice(8,10):''}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({log:log,rasd:rasd}))}catch(e){msg('⚠️ الحفظ على الجهاز فشل — صدّر الملف الآن',0)}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
 var ac;function beep(ok){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();var n=ok===1?1:ok===2?2:3;for(var i=0;i<n;i++){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok===1?1200:ok===2?700:300;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.18);o.stop(ac.currentTime+i*.18+.12)}}catch(e){}}
@@ -13574,17 +13588,18 @@ function days(x){return Math.ceil((new Date(x+'T23:59:59')-new Date())/864e5)}
 function cold(n){return/insulin|novorapid|novomix|lantus|levemir|toujeo|tresiba|humalog|humulin|apidra|mixtard|actrapid|ozempic|victoza|trulicity|mounjaro|vaccine/i.test(n||'')}
 function msg(t,ok){beep(ok);var m=$('scMsg');m.textContent=t;m.style.background=ok===1?'#0b6b45':ok===2?'#8a5a00':'#9b1c31';if(navigator.vibrate)navigator.vibrate(ok===1?60:[150,80,150])}
 function gtinOk(g){var s=0;for(var i=0;i<13;i++)s+=+g[i]*(i%2?1:3);return(10-s%10)%10===+g[13]}
-function parse(c){c=c.replace(/^\](d2|C1|Q3)/,'').replace(/^[\x1d]+/,'').trim();
+function parse(c,dB,dX){c=c.replace(/^\](d2|C1|Q3)/,'').replace(/^[\x1d]+/,'').trim();
  if(/^(\d{8}|\d{12,14})$/.test(c)){var g=('000000'+c).slice(-14);return gtinOk(g)?{g:g,lin:true}:null}
  var o={},i=0,m;while(i<c.length){if(c[i]==='\x1d'){i++;continue}var a=c.substr(i,2);i+=2;
   if(a==='01'){o.g=c.substr(i,14);i+=14}else if(a==='17'||a==='11'){var d=c.substr(i,6);i+=6;if(!/^\d{6}$/.test(d))return null;if(a==='17')o.x=d}
   else if(a==='10'||a==='21'){m=c.indexOf('\x1d',i);if(m<0)m=c.length;var v=c.slice(i,m);if(!v||v.length>20)return null;o[a==='10'?'b':'s']=v;i=m}else return null}
+ if(!o.b&&dB){o.b=dB;o.manual=true}if(!o.x&&dX)o.x=dX;
  if(!o.g||!/^\d{14}$/.test(o.g)||!gtinOk(o.g)||!o.b||!o.s||!o.x)return null;
  var y=2000+ +o.x.slice(0,2),mo=+o.x.substr(2,2),dd=+o.x.substr(4);if(mo<1||mo>12)return null;var end=new Date(y,mo,0).getDate();if(dd>end)return null;
  o.x=y+'-'+o.x.substr(2,2)+'-'+('0'+(dd||end)).slice(-2);return o}
 var K=function(g,b){return g+'|'+String(b||'').trim().toUpperCase()};
 function scan(c){if(/[\u0600-\u06FF]/.test(c))return msg('❌ لغة الكيبورد عربي — حوّلها English وامسح تاني',0);
- c=c.replace(/<GS>|\{GS\}|[~|\u241d ]/g,'\x1d');var o=parse(c);if(!o)return msg('❌ لم تُسجل — المقروء ('+c.length+' حرف): '+c.replace(/\x1d/g,' [GS] ')+(c.indexOf('\x1d')<0?' — لا يوجد فاصل GS':''),0);
+ c=c.replace(/<GS>|\{GS\}|[~|\u241d ]/g,'\x1d');var o=parse(c,$('scLB').value.trim(),lockX());if(!o)return msg('❌ لم تُسجل — المقروء ('+c.length+' حرف): '+c.replace(/\x1d/g,' [GS] ')+(c.indexOf('\x1d')<0?' — لا يوجد فاصل GS':''),0);
  var f=o.s&&log.filter(function(r){return r.g===o.g&&r.s===o.s})[0];
  if(f){if(sell&&!f.sold){log.push({ref:log.indexOf(f),undoSale:true,g:o.g,s:'',skip:true});f.sold=true;save();draw();return msg('🛒 تم خصم العلبة كمبيعة',2)}return msg('⚠️ العلبة دي اتمسحت قبل كده — لم تُحسب',2)}
  o.id=Date.now()+'-'+Math.random().toString(36).slice(2,8);o.sold=sell;o.sh=$('scShelf').value.trim();o.t=new Date().toLocaleString('en-GB');log.push(o);save();draw();
@@ -13611,8 +13626,8 @@ $('scD').onchange=function(){var f=this.files[0];if(!f)return;f.arrayBuffer().th
 function dbGet(g){return db[g]||(typeof itemMasterByGtin!=='undefined'&&itemMasterByGtin[g])||undefined}
 function chip(l,v){return v?'<span style="display:inline-block;background:#1b2b63;border-radius:6px;padding:2px 8px;margin:3px" dir="ltr">'+l+' '+esc(v)+'</span>':''}
 function list(){var U=log.filter(function(r){return!r.skip});$('scL').innerHTML=U.slice(-100).reverse().map(function(r,i){var d=dbGet(r.g)||[],k=rasd&&rasd[K(r.g,r.b)],bad=rasd&&!k;
- return'<div style="border:1px solid '+(bad?'#d33':'#26366f')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(U.length-i)+'. '+esc(d[0]||(k&&k.n)||'صنف غير معرّف')+'</b>'+(r.sold?' — 🛒 بيع':'')+(bad?' — ❌ غير موجود في رصد':'')+(d[1]?' — '+esc(d[1])+' SAR':'')+'<br>'+chip('#',d[2])+chip('▮',r.g.replace(/^0/,''))+chip('LOT',r.b)+chip('EXP',r.x)+chip('S/N',r.s)+'</div>'}).join('')}
-function draw(){list();var R=rows(),n=0,s=0,bad=0;R.forEach(function(a){n+=a.c;s+=a.sold;if(rasd&&a.st!=='مطابق')bad++});
+ return'<div style="border:1px solid '+(bad?'#d33':'#26366f')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(U.length-i)+'. '+esc(d[0]||(k&&k.n)||'صنف غير معرّف')+'</b>'+(r.sold?' — 🛒 بيع':'')+(r.manual?' — ✍️ باتش يدوي (يحتاج اعتماد)':'')+(bad?' — ❌ غير موجود في رصد':'')+(d[1]?' — '+esc(d[1])+' SAR':'')+'<br>'+chip('#',d[2])+chip('▮',r.g.replace(/^0/,''))+chip('LOT',r.b)+chip('EXP',r.x)+chip('S/N',r.s)+'</div>'}).join('')}
+function draw(){list();taskDraw();var R=rows(),n=0,s=0,bad=0;R.forEach(function(a){n+=a.c;s+=a.sold;if(rasd&&a.st!=='مطابق')bad++});
  $('scSum').textContent='الصافي: '+n+' علبة | مبيعات: '+s+(rasd?' | تشغيلات بها فروقات: '+bad:' | ارفع تقرير رصد للمطابقة');
  $('scT').innerHTML='<tr><th>الصنف / GTIN</th><th>Batch</th><th>الصافي</th><th>بيع</th><th>رصد</th><th>الحالة</th></tr>'+R.slice(0,200).map(function(a){return'<tr><td>'+esc(a.n||(dbGet(a.g)||[''])[0])+(dbGet(a.g)&&dbGet(a.g)[1]?' — '+esc(dbGet(a.g)[1])+' SAR':'')+'<br>'+esc(a.g)+'</td><td>'+esc(a.b)+'</td><td>'+a.c+'</td><td>'+a.sold+'</td><td>'+(rasd?a.r:'—')+'</td><td>'+a.st+'</td></tr>'}).join('')}
 $('scF').onchange=function(){var f=this.files[0];if(!f)return;f.arrayBuffer().then(function(b){var w=XLSX.read(b);raw=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:'',raw:false});
@@ -13686,7 +13701,27 @@ $('scAu').onclick=function(){
 $('scSave').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(real())],{type:'application/json'}));a.download='count_'+($('scShelf').value.trim()||'device')+'.json';a.click()};
 $('scMg').onchange=function(){var fs=[].slice.call(this.files),el=this;Promise.all(fs.map(function(f){return f.text()})).then(function(T){var add=0,dup=0;try{T.forEach(function(t){JSON.parse(t).forEach(function(r){if(!/^\d{14}$/.test(r.g))return;var f=real().filter(function(q){return r.s?q.g===r.g&&q.s===r.s:q.id===r.id&&q.t===r.t&&q.g===r.g})[0];if(f){dup++;if(r.sold)f.sold=true}else{log.push(r);add++}})})}catch(e){return msg('ملف دمج غير صالح',0)}el.value='';save();draw();msg('تم دمج '+add+' علبة — مكرر: '+dup,1)})};
 $('scX').onclick=function(){stop();$('sc').style.display='none'};
-function open(){$('sc').style.display='block';draw();$('scIn').focus()}
+function open(){$('sc').style.display='block';var tl=document.getElementById('topbarLogo'),lg=$('scLogo');if(tl&&tl.src&&lg){lg.src=tl.src;lg.hidden=false}drawPick();draw();$('scIn').focus()}
+function taskDraw(){var bx=$('scTaskBox'),mk=$('scMaker');if(!bx||!mk)return;if(!task){bx.hidden=true;mk.hidden=false;return}
+ mk.hidden=true;bx.hidden=false;var cnt={};log.forEach(function(r){if(r.skip||r.sold)return;cnt[r.g]=(cnt[r.g]||0)+1});
+ var done=task.g.filter(function(g){return cnt[g]}).length;
+ bx.innerHTML='<div><b>🧾 مهمة: '+esc(task.n||'جرد')+'</b> — أنجز '+done+' من '+task.g.length+' صنف <button id="scTaskEnd" style="float:left">إنهاء المهمة</button></div>'+task.g.map(function(g){var d=dbGet(g)||[];return'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span>'+esc(d[0]||g)+' <small dir="ltr">'+esc(g)+'</small></span><b style="color:'+(cnt[g]?'var(--green)':'var(--text-dim)')+'">'+(cnt[g]||0)+'</b></div>'}).join('');
+ $('scTaskEnd').onclick=function(){if(confirm('إنهاء المهمة؟ الجرد نفسه ما هيتمسحش')){task=null;try{localStorage.removeItem(KEY+'_task')}catch(e){}draw()}}}
+function pickList(){var q=($('scQ').value||'').trim().toLowerCase(),seen={},out=[];
+ function add(g,n,p){if(!g||seen[g])return;seen[g]=1;out.push({g:g,n:n||'',p:p||''})}
+ Object.keys(db).forEach(function(g){add(g,db[g][0],db[g][1])});
+ if(typeof itemMasterByGtin!=='undefined')Object.keys(itemMasterByGtin).forEach(function(g){var v=itemMasterByGtin[g];add(('000000'+g).slice(-14),v[0],v[1])});
+ return out.filter(function(x){return!q||(x.n+' '+x.g).toLowerCase().indexOf(q)>-1}).slice(0,300)}
+function drawPick(){var L=pickList();$('scPick').innerHTML=L.map(function(x){return'<label style="display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);cursor:pointer"><input type="checkbox" data-g="'+esc(x.g)+'"'+(pickSel[x.g]?' checked':'')+' style="width:18px;height:18px"><span>'+esc(x.n||'بدون اسم')+' <small dir="ltr">'+esc(x.g)+'</small></span></label>'}).join('')||'<div style="padding:10px">لا توجد أصناف — ارفع قائمة الهيئة الأول</div>';
+ $('scPickN').textContent='المختار: '+Object.keys(pickSel).filter(function(k){return pickSel[k]}).length}
+$('scLC').onclick=function(){$('scLB').value='';$('scLX').value='';msg('تم فك القفل',2)};
+$('scOkB').onclick=function(){var n=0;log.forEach(function(r){if(r.manual){delete r.manual;n++}});save();draw();msg(n?'تم اعتماد '+n+' علبة بباتش يدوي':'لا توجد باتشات يدوية',n?1:2)};
+$('scQ').oninput=function(){drawPick()};
+$('scPick').onchange=function(e){var g=e.target.dataset&&e.target.dataset.g;if(g){pickSel[g]=e.target.checked;$('scPickN').textContent='المختار: '+Object.keys(pickSel).filter(function(k){return pickSel[k]}).length}};
+$('scMake').onclick=function(){var g=Object.keys(pickSel).filter(function(k){return pickSel[k]});if(!g.length)return msg('اختار صنف واحد على الأقل',0);
+ var nm=($('scTN').value||'جرد').trim();var b=btoa(unescape(encodeURIComponent(JSON.stringify({n:nm,g:g}))));
+ $('scLink').value=location.href.split('#')[0]+'#count='+b;$('scLink').select();msg('تم إنشاء الرابط — ابعته للصيادلة',1)};
+$('scCp').onclick=function(){var v=$('scLink').value;if(!v)return;var fb=function(){$('scLink').select();try{document.execCommand('copy')}catch(e){}msg('تم نسخ الرابط',1)};if(navigator.clipboard)navigator.clipboard.writeText(v).then(function(){msg('تم نسخ الرابط',1)},fb);else fb()};
 var last_=document.querySelector('.sd-item');if(last_){var btn=document.createElement('button');btn.type='button';btn.className='sd-item';btn.innerHTML='<span class="ic">📦</span><span dir="ltr">SMART COUNT</span>';btn.onclick=function(){var c=document.querySelector('#navMenuBtn');document.body.click();open()};last_.parentNode.appendChild(btn)}
 })();</script>
 

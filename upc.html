@@ -13590,6 +13590,26 @@ $('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحم
 #sc .btn-del:hover{background:rgba(244,63,94,.25)!important}
 #sc .btn-tdel{background:linear-gradient(135deg,#be123c,#e11d48)!important;color:#fff!important;border-color:transparent!important}
 </style>
+<style id="sc-light">
+#sc{--bg-main:#f3f7fb;--bg-card:#ffffff;--bg-card-hover:#eef6fa;--border:#cfe3ec;--accent:#0f9d91;--accent-light:#0e7490;--accent-glow:rgba(15,157,145,.18);--text-white:#0a1f44;--text-light:#1e3a5f;--text-gray:#4b6785;--text-dim:#6b87a3;--red:#e11d48;--green:#0f9d91;background:linear-gradient(160deg,#f7fbfd,#eaf3f8)!important;color:#1e3a5f}
+#sc .w>.r{background:#ffffff!important;border:1px solid #cfe3ec!important;box-shadow:0 4px 16px rgba(10,31,68,.06)!important}
+#sc .w>.r:first-child{background:linear-gradient(135deg,#0a1f44 0%,#0b4a57 70%,#0f9d91 100%)!important;color:#fff}
+#sc .w>.r:first-child h2,#sc .w>.r:first-child button{color:#fff!important}
+#sc button{background:#ffffff;color:#0a1f44;border:1px solid #cfe3ec}
+#sc button:hover{border-color:#0f9d91}
+#sc input,#sc select,#sc textarea{background:#ffffff!important;color:#0a1f44!important;border:1px solid #cfe3ec!important}
+#sc input::placeholder{color:#7b93ab}
+#sc h3,#sc .sh{color:#0a1f44}
+#sc table th{background:#eef6fa;color:#0e7490}
+#sc table td{color:#1e3a5f}
+#sc .kp,#sc .sub,#sc .grp,#sc .dupbox{background:#f7fbfd!important;border-color:#cfe3ec!important}
+#sc .sub-n,#sc .grp-t,#sc .kv{color:#0a1f44!important}
+#sc .sub-m,#sc .kl{color:#4b6785!important}
+#sc .mono{color:#b45309}
+#sc #scTaskBox>div{color:#0a1f44}
+#sc button.on{background:linear-gradient(135deg,#f97316,#fb923c);color:#fff;border-color:transparent}
+#scIn{background:#ffffff!important}
+</style>
 <div id="sc"><div class="w">
 <div class="r"><img id="scLogo" alt="" hidden style="height:46px"><h2 style="margin:0;flex:1">📦 Smart Count</h2><button id="scRef" title="تحديث وأنت في نفس الصفحة">🔄 تحديث</button><button id="scX">✕ رجوع</button></div>
 <div class="r">١. تقرير رصد (Excel): <input type="file" id="scF" accept=".xlsx,.xls,.csv"></div>
@@ -13968,6 +13988,54 @@ var last_=document.querySelector('.sd-item');if(last_){var btn=document.createEl
   hb.onclick=function(){if(isAdmin())openHub();else al.click()};
   al.parentNode.insertBefore(hb,al);
  },400);
+})();
+</script>
+<script id="up-lang-module">
+(function(){
+ var EN={
+  'Smart Count':'Smart Count','رجوع':'Back','تحديث':'Refresh','تحديث الشيتات':'Refresh sheets',
+  'جرد مخزون':'Stock count','بيع أثناء الجرد':'Sell during count','الكاميرا':'Camera',
+  'حفظ جرد الجهاز':'Save device count','تقرير الجرد النهائي':'Final count report','تراجع':'Undo',
+  'دمج أجهزة':'Merge devices','مسح الجرد':'Clear count','إرسال الجرد للإدارة':'Send count to admin',
+  'إلغاء المهمة':'Cancel task','مهمة جرد للصيادلة':'Pharmacist count task','إنشاء رابط المهمة':'Create task link',
+  'نسخ':'Copy','حفظ':'Save','باتش ثابت':'Fixed batch','فك القفل':'Unlock',
+  'اعتماد الباتشات اليدوية':'Approve manual batches','ملخص الجمع من الصيدليات':'Pharmacy summary',
+  'الصيدليات':'Pharmacies','الشيتات':'Sheets','علب مجرودة':'Boxes counted','سيريال مكرر':'Duplicate serials',
+  'شيتات الجرد الواردة':'Incoming count sheets','مسح المهمة':'Delete task','تقرير':'Report','دمج':'Merge','مسح':'Delete',
+  'لوحة الإدارة':'Admin panel','مستهدفات الشهر':'Monthly targets','الجرد الذكي':'Smart count',
+  'مهام':'Tasks','تسجيل الخروج':'Log out','دخول الإدارة':'Admin login','دخول الصيدلية':'Pharmacy login',
+  'اسم الصيدلية':'Pharmacy name','اسم المهمة':'Task name','الباركود':'Barcode','ابحث':'Search','بحث':'Search'
+ };
+ var AR={}; Object.keys(EN).forEach(function(k){AR[EN[k]]=k});
+ var orig=new WeakMap(); var lang='ar';
+ try{lang=localStorage.getItem('up_lang')||'ar'}catch(e){}
+ function scopes(){return [document.getElementById('sc'),document.getElementById('upHub'),document.querySelector('.sidebar'),document.querySelector('header.topbar')].filter(Boolean)}
+ function walk(root,fn){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;while(n=w.nextNode()){if(n.parentNode&&/SCRIPT|STYLE|TEXTAREA/.test(n.parentNode.nodeName))continue;fn(n)}}
+ function apply(){
+  var en=lang==='en';
+  document.documentElement.lang=en?'en':'ar';
+  document.documentElement.dir=en?'ltr':'rtl';
+  scopes().forEach(function(root){walk(root,function(n){
+   var t=n.nodeValue,k=t.trim();if(!k)return;
+   if(!orig.has(n)){var o=EN[k]?k:(AR[k]?AR[k]:null);if(!o)return;orig.set(n,o)}
+   var base=orig.get(n),target=en?EN[base]:base;
+   if(!target)return;
+   var lead=t.match(/^\s*/)[0],tail=t.match(/\s*$/)[0];
+   if(n.nodeValue!==lead+target+tail)n.nodeValue=lead+target+tail;
+  })});
+ }
+ window.upSetLang=function(l){lang=l;try{localStorage.setItem('up_lang',l)}catch(e){}apply();var b=document.getElementById('upLang');if(b)b.innerHTML='<span class="ic">🌐</span><span>'+(l==='en'?'عربي':'English')+'</span>'};
+ var tries=0,t=setInterval(function(){tries++;if(tries>80){clearInterval(t);return}
+  var al=document.getElementById('sdAdminLogin');if(!al)return;clearInterval(t);
+  var b=document.createElement('button');b.type='button';b.className='sd-item';b.id='upLang';
+  b.innerHTML='<span class="ic">🌐</span><span>'+(lang==='en'?'عربي':'English')+'</span>';
+  b.onclick=function(){window.upSetLang(lang==='en'?'ar':'en')};
+  al.parentNode.insertBefore(b,al);
+  apply();
+ },400);
+ var mo=new MutationObserver(function(){if(lang==='en')apply()});
+ mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+ window.addEventListener('load',function(){apply()});
 })();
 </script>
 </body>

@@ -13530,7 +13530,7 @@ $('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحم
 <div class="r"><input id="scIn" placeholder="امسح هنا بقارئ 2D ثم Enter" autocomplete="off"></div>
 <div id="scView" style="max-width:420px;margin:auto"></div><div id="scMsg" aria-live="assertive"></div>
 <div class="r" id="scSum"></div>
-<div class="r"><button id="scRsd" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scXl" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scAu">📊 تقرير التدقيق</button><button id="scSave">💾 حفظ جرد الجهاز</button><label>🔗 دمج أجهزة: <input type="file" id="scMg" accept=".json" multiple></label><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
+<div class="r"><button id="scXl" class="on">⬇️ ملف رصد rsd.xlsx</button><button id="scAu">📊 تقرير التدقيق</button><button id="scSave">💾 حفظ جرد الجهاز</button><label>🔗 دمج أجهزة: <input type="file" id="scMg" accept=".json" multiple></label><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
 <div id="scL"></div><h3>ملخص التشغيلات</h3><div class="t"><table id="scT"></table></div></div></div>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},KEY='up_smartcount',log=[],rasd=null,raw=[],sell=false,cam=null,last='',lastT=0;
@@ -13576,7 +13576,7 @@ $('scD').onchange=function(){var f=this.files[0];if(!f)return;f.arrayBuffer().th
  var t={},n=0;j.forEach(function(r){var d=String(r[G]).trim();if(!/^\d{8,14}$/.test(d))return;var g=('000000'+d).slice(-14);if(!t[g])n++;t[g]=[String(r[N]),P?String(r[P]):'',C?String(r[C]):'']});
  if(!n)return msg('لم أجد أي باركود صحيح في العمود '+G,0);db=t;draw();
  try{localStorage.setItem(KEY+'_db',JSON.stringify(db));msg('تم ربط '+n+' دواء',1)}catch(e){msg('تم ربط '+n+' دواء، لكن لن يُحفظ بعد إغلاق الصفحة',2)}})};
-function dbGet(g){return dbGet(g)||(typeof itemMasterByGtin!=='undefined'&&itemMasterByGtin[g])||undefined}
+function dbGet(g){return db[g]||(typeof itemMasterByGtin!=='undefined'&&itemMasterByGtin[g])||undefined}
 function chip(l,v){return v?'<span style="display:inline-block;background:#1b2b63;border-radius:6px;padding:2px 8px;margin:3px" dir="ltr">'+l+' '+esc(v)+'</span>':''}
 function list(){var U=log.filter(function(r){return!r.skip});$('scL').innerHTML=U.slice(-100).reverse().map(function(r,i){var d=dbGet(r.g)||[],k=rasd&&rasd[K(r.g,r.b)],bad=rasd&&!k;
  return'<div style="border:1px solid '+(bad?'#d33':'#26366f')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(U.length-i)+'. '+esc(d[0]||(k&&k.n)||'صنف غير معرّف')+'</b>'+(r.sold?' — 🛒 بيع':'')+(bad?' — ❌ غير موجود في رصد':'')+(d[1]?' — '+esc(d[1])+' SAR':'')+'<br>'+chip('#',d[2])+chip('▮',r.g.replace(/^0/,''))+chip('LOT',r.b)+chip('EXP',r.x)+chip('S/N',r.s)+'</div>'}).join('')}

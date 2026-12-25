@@ -13940,22 +13940,27 @@ var last_=document.querySelector('.sd-item');if(last_){var btn=document.createEl
  window.isAdmin=isAdmin;
  function clickSide(re){var b=Array.prototype.filter.call(document.querySelectorAll('.sd-item'),function(x){return re.test(x.textContent)})[0];if(b)b.click();return !!b}
 
- /* 1) remember the screen the user is on, and restore it after a reload */
+ /* 1) remember the screen the user is on (by label, so every sidebar item works), and restore it after a reload */
+ var NAV_SKIP=/^(sdHub|sdAdminLogin|sdLogout|upLang|upLangFloat)$/;
+ function navKey(b){return {label:(b.textContent||'').replace(/\s+/g,' ').trim(),id:b.id||'',t:b.dataset.t||'',cls:b.classList.contains('topbar-nav-btn')?'top':'side'}}
  document.addEventListener('click',function(e){
-  var b=e.target.closest&&e.target.closest('.sd-item[data-t],.topbar-nav-btn');
-  if(!b||b.id==='sdHub'||b.id==='sdAdminLogin'||b.id==='sdLogout')return;
-  if(/smart/i.test(b.textContent))return;
-  var id=b.dataset.t||b.id;if(!id)return;
-  try{localStorage.setItem(NAV_KEY,id)}catch(x){}
+  var b=e.target.closest&&e.target.closest('.sd-item,.topbar-nav-btn');
+  if(!b||NAV_SKIP.test(b.id||'')||/smart/i.test(b.textContent||''))return;
+  if(!b.textContent.trim())return;
+  try{localStorage.setItem(NAV_KEY,JSON.stringify(navKey(b)))}catch(x){}
  },true);
  var tries=0,rt=setInterval(function(){
   tries++;if(tries>80){clearInterval(rt);return}
   var d=document.getElementById('dashboard');if(!d||!d.classList.contains('show'))return;
   clearInterval(rt);
-  var id=null;try{id=localStorage.getItem(NAV_KEY)}catch(x){}
-  if(!id)return;
-  var el=document.querySelector('.sd-item[data-t="'+id+'"]')||document.getElementById(id);
-  if(el)setTimeout(function(){el.click()},500);
+  var saved=null;try{saved=JSON.parse(localStorage.getItem(NAV_KEY)||'null')}catch(x){}
+  if(!saved||!saved.label)return;
+  var pool=Array.prototype.slice.call(document.querySelectorAll(saved.cls==='top'?'.topbar-nav-btn':'.sd-item'));
+  var el=null;
+  if(saved.t)el=document.querySelector('.sd-item[data-t="'+saved.t+'"]');
+  if(!el&&saved.id)el=document.getElementById(saved.id);
+  if(!el)el=pool.filter(function(x){return !NAV_SKIP.test(x.id||'')&&(x.textContent||'').replace(/\s+/g,' ').trim()===saved.label})[0];
+  if(el&&!NAV_SKIP.test(el.id||''))setTimeout(function(){el.click()},500);
  },400);
 
  /* 2) one admin hub: every admin tool in one place, manager only */

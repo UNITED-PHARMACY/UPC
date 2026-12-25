@@ -13614,6 +13614,7 @@ function parse(c,dB,dX){c=c.replace(/^\](d2|C1|Q3)/,'').replace(/^[\x1d]+/,'').t
 var K=function(g,b){return g+'|'+String(b||'').trim().toUpperCase()};
 function scan(c){if(/[\u0600-\u06FF]/.test(c))return msg('❌ لغة الكيبورد عربي — حوّلها English وامسح تاني',0);
  c=c.replace(/<GS>|\{GS\}|[~|\u241d ]/g,'\x1d');var o=parse(c,$('scLB').value.trim(),lockX());if(!o)return msg('❌ لم تُسجل — المقروء ('+c.length+' حرف): '+c.replace(/\x1d/g,' [GS] ')+(c.indexOf('\x1d')<0?' — لا يوجد فاصل GS':''),0);
+ if(task&&task.g&&task.g.indexOf(o.g)<0)return msg('⛔ الصنف ده مش في المهمة — ما اتسجلش',0);
  var f=o.s&&log.filter(function(r){return r.g===o.g&&r.s===o.s})[0];
  if(f){if(sell&&!f.sold){log.push({ref:log.indexOf(f),undoSale:true,g:o.g,s:'',skip:true});f.sold=true;save();draw();return msg('🛒 تم خصم العلبة كمبيعة',2)}return msg('⚠️ العلبة دي اتمسحت قبل كده — لم تُحسب',2)}
  o.id=Date.now()+'-'+Math.random().toString(36).slice(2,8);o.sold=sell;o.sh=$('scShelf').value.trim();o.t=new Date().toLocaleString('en-GB');log.push(o);save();draw();
@@ -13656,8 +13657,8 @@ $('scIn').onkeydown=function(e){var m=/^(?:Key([A-Z])|Digit(\d))$/.exec(e.code||
 function mode(v){sell=v;$('scM0').className=v?'':'on';$('scM1').className=v?'on':''}
 $('scM0').onclick=function(){mode(false)};$('scM1').onclick=function(){mode(true)};
 function stop(){if(cam){var c=cam;cam=null;c.stop().then(function(){c.clear()}).catch(function(){})}}
-function start(){cam=new Html5Qrcode('scView',{formatsToSupport:[6,0,9,10,5],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
- cam.start({facingMode:'environment'},{fps:10},function(t){var now=Date.now();if(t===last&&now-lastT<3000){lastT=now;return}last=t;lastT=now;scan(t)}).catch(function(){cam=null;msg('تعذر تشغيل الكاميرا — اسمح بالإذن وافتح الصفحة عبر https',0)})}
+function start(){cam=new Html5Qrcode('scView',{formatsToSupport:[6,0,9,10,5],verbose:false});
+ cam.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:260},videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}},function(t){var now=Date.now();if(t===last&&now-lastT<3000){lastT=now;return}last=t;lastT=now;scan(t)}).catch(function(){cam=null;msg('تعذر تشغيل الكاميرا — اسمح بالإذن وافتح الصفحة عبر https',0)})}
 $('scCam').onclick=function(){if(cam)return stop();if(window.Html5Qrcode)return start();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';s.onload=start;s.onerror=function(){msg('تعذر تحميل قارئ الكاميرا',0)};document.head.appendChild(s)};
 $('scUn').onclick=function(){var r=log.pop();if(!r)return;if(r.undoSale)log[r.ref].sold=false;save();draw();msg('تم التراجع عن آخر عملية',2)};
 $('scDel').onclick=function(){if(confirm('مسح كل الجرد؟ (تقرير رصد يفضل)')){log=[];save();draw()}};
@@ -13722,8 +13723,11 @@ function cleanLogo(src,cb){var im=new Image();im.onload=function(){var c=documen
 function open(){$('sc').style.display='block';var tl=document.getElementById('topbarLogo'),lg=$('scLogo');if(tl&&tl.src&&lg){if(logoCache){lg.src=logoCache;lg.hidden=false}else cleanLogo(tl.src,function(u){logoCache=u;lg.src=u;lg.hidden=false})}drawPick();draw();$('scIn').focus()}
 function taskDraw(){var bx=$('scTaskBox'),mk=$('scMaker');if(!bx||!mk)return;if(!task){bx.hidden=true;mk.hidden=false;return}
  mk.hidden=true;bx.hidden=false;var cnt={};log.forEach(function(r){if(r.skip||r.sold)return;cnt[r.g]=(cnt[r.g]||0)+1});
- var done=task.g.filter(function(g){return cnt[g]}).length;
- bx.innerHTML='<div><b>🧾 مهمة: '+esc(task.n||'جرد')+'</b> — أنجز '+done+' من '+task.g.length+' صنف <button id="scTaskEnd" style="float:left">إنهاء المهمة</button></div>'+task.g.map(function(g){var d=dbGet(g)||[];return'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><span>'+esc(d[0]||g)+' <small dir="ltr">'+esc(g)+'</small></span><b style="color:'+(cnt[g]?'var(--green)':'var(--text-dim)')+'">'+(cnt[g]||0)+'</b></div>'}).join('');
+ var done=task.g.filter(function(g){return cnt[g]}).length,pct=task.g.length?Math.round(done*100/task.g.length):0;
+ bx.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;width:100%"><div><div style="font-size:18px;font-weight:800;color:#fff">🧾 '+esc(task.n||'جرد')+'</div><div style="color:var(--text-gray);font-size:13px;margin-top:2px">أنجز <b style="color:#2dd4bf">'+done+'</b> من '+task.g.length+' صنف ('+pct+'%)</div></div><button id="scTaskEnd">إنهاء المهمة</button></div>'
+ +'<div style="width:100%;height:8px;background:var(--bg-main);border-radius:99px;overflow:hidden;margin:10px 0 12px"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f97316,#2dd4bf);border-radius:99px;transition:width .4s"></div></div>'
+ +'<div style="width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">'
+ +task.g.map(function(g){var d=dbGet(g)||[],c=cnt[g]||0;return'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg-main);border:1px solid '+(c?'#2dd4bf':'var(--border)')+';border-radius:12px;padding:10px 12px"><div style="min-width:0"><div style="font-weight:700;color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(d[0]||'صنف بدون اسم')+'</div><div dir="ltr" style="font-family:monospace;font-size:12px;color:var(--text-dim);margin-top:2px">'+esc(g)+'</div></div><div style="min-width:44px;text-align:center;font-size:18px;font-weight:800;border-radius:10px;padding:4px 8px;background:'+(c?'linear-gradient(135deg,#f97316,#fb923c)':'var(--bg-card-hover)')+';color:#fff">'+c+'</div></div>'}).join('')+'</div>';
  $('scTaskEnd').onclick=function(){if(confirm('إنهاء المهمة؟ الجرد نفسه ما هيتمسحش')){task=null;try{localStorage.removeItem(KEY+'_task')}catch(e){}draw()}}}
 function pickList(){var q=($('scQ').value||'').trim().toLowerCase(),seen={},out=[];
  function add(g,n,p){if(!g||seen[g])return;seen[g]=1;out.push({g:g,n:n||'',p:p||''})}

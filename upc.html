@@ -13524,12 +13524,13 @@ $('dsPng').onclick=function(){if(!state){alert('مفيش بيانات للتحم
 <div class="r"><h2 style="margin:0;flex:1">📦 Smart Count | الجرد الذكي</h2><button id="scX">✕ رجوع</button></div>
 <div class="r">١. تقرير رصد (Excel): <input type="file" id="scF" accept=".xlsx,.xls,.csv"></div>
 <div class="r" id="scMap" hidden></div>
+<div class="r">٢. قائمة أدوية هيئة الغذاء والدواء (Excel): <input type="file" id="scD" accept=".xlsx,.xls,.csv"></div>
 <div class="r"><input id="scShelf" placeholder="اسم الرف"><button id="scM0" class="on">جرد مخزون</button><button id="scM1">بيع أثناء الجرد</button><button id="scCam">📷 الكاميرا</button></div>
 <div class="r"><input id="scIn" placeholder="امسح هنا بقارئ 2D ثم Enter" autocomplete="off"></div>
 <div id="scView" style="max-width:420px;margin:auto"></div><div id="scMsg" aria-live="assertive"></div>
 <div class="r" id="scSum"></div>
 <div class="r"><button id="scXl">⬇️ تصدير Excel</button><button id="scUn">↩️ تراجع</button><button id="scDel">🗑️ مسح الجرد</button></div>
-<div class="t"><table id="scT"></table></div></div></div>
+<div id="scL"></div><h3>ملخص التشغيلات</h3><div class="t"><table id="scT"></table></div></div></div>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},KEY='up_smartcount',log=[],rasd=null,raw=[],sell=false,cam=null,last='',lastT=0;
 try{var sv=JSON.parse(localStorage.getItem(KEY)||'{}');log=sv.log||[];rasd=sv.rasd||null}catch(e){}
@@ -13555,15 +13556,25 @@ function scan(c){if(/[\u0600-\u06FF]/.test(c))return msg('❌ لغة الكيب�
  if(o.lin)return msg('⚠️ باركود خطي: بدون تشغيلة وسيريال، ولا يدخل ملف رصد',2);
  if(exp)return msg('⛔ منتهي الصلاحية '+o.x+' — اعزل العلبة',0);
  if(rasd&&!rasd[K(o.g,o.b)])return msg('❌ الصنف أو التشغيلة '+o.b+' غير موجودة في تقرير رصد',0);
- msg((sell?'🛒 بيع: ':'✅ ')+(rasd?rasd[K(o.g,o.b)].n+' — مطابق لرصد — ':o.g+' — ')+o.b,1)}
+ msg((sell?'🛒 بيع: ':'✅ ')+(db[o.g]?db[o.g][0]+(db[o.g][1]?' — '+db[o.g][1]+' SAR':'')+' — ':o.g+' — ')+(rasd?'مطابق لرصد — ':'')+o.b+(Object.keys(db).length&&!db[o.g]?' — ⚠️ غير موجود في قائمة الهيئة':''),1)}
 function rows(){var m={};function at(k,g,b){return m[k]||(m[k]={g:g,b:b,n:'',c:0,sold:0,r:0})}
  if(rasd)for(var k in rasd){var p=rasd[k],a=at(k,p.g,p.b);a.r=p.q;a.n=p.n}
  log.forEach(function(r){if(r.skip)return;var a=at(K(r.g,r.b),r.g,r.b||'');if(r.sold){a.sold++}else a.c++;if(r.sold&&r.wasCounted)a.c++});
  return Object.keys(m).map(function(k){var a=m[k];a.net=a.c;a.d=a.net-a.r;a.st=!rasd?'—':!rasd[k]?'غير موجود في رصد':a.d===0?'مطابق':a.d<0?'ناقص':'زيادة';return a})
  .sort(function(x,y){return(y.c+y.sold)-(x.c+x.sold)})}
-function draw(){var R=rows(),n=0,s=0,bad=0;R.forEach(function(a){n+=a.c;s+=a.sold;if(rasd&&a.st!=='مطابق')bad++});
+var db={};try{db=JSON.parse(localStorage.getItem(KEY+'_db')||'{}')}catch(e){}
+$('scD').onchange=function(){var f=this.files[0];if(!f)return;f.arrayBuffer().then(function(b){var w=XLSX.read(b),j=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:'',raw:false});
+ var H=Object.keys(j[0]||{}),col=function(re){return H.filter(function(h){return re.test(h)})[0]},G=col(/gtin|bar.?code|باركود/i),N=col(/trade.?name|الاسم التجاري|drug.?name|^name/i),P=col(/price|السعر/i),C=col(/^number$|item.?(code|no)|material.?(no|num)|كود/i);
+ if(!G||!N)return msg('الملف لازم يحتوي عمود GTIN/Barcode وعمود Trade Name — الأعمدة الموجودة: '+H.join('، '),0);
+ var t={},n=0;j.forEach(function(r){var d=String(r[G]).trim();if(!/^\d{8,14}$/.test(d))return;var g=('000000'+d).slice(-14);if(!t[g])n++;t[g]=[String(r[N]),P?String(r[P]):'',C?String(r[C]):'']});
+ if(!n)return msg('لم أجد أي باركود صحيح في العمود '+G,0);db=t;draw();
+ try{localStorage.setItem(KEY+'_db',JSON.stringify(db));msg('تم ربط '+n+' دواء',1)}catch(e){msg('تم ربط '+n+' دواء، لكن لن يُحفظ بعد إغلاق الصفحة',2)}})};
+function chip(l,v){return v?'<span style="display:inline-block;background:#1b2b63;border-radius:6px;padding:2px 8px;margin:3px" dir="ltr">'+l+' '+esc(v)+'</span>':''}
+function list(){var U=log.filter(function(r){return!r.skip});$('scL').innerHTML=U.slice(-100).reverse().map(function(r,i){var d=db[r.g]||[],k=rasd&&rasd[K(r.g,r.b)],bad=rasd&&!k;
+ return'<div style="border:1px solid '+(bad?'#d33':'#26366f')+';border-radius:12px;padding:10px;margin:8px 0"><b>'+(U.length-i)+'. '+esc(d[0]||(k&&k.n)||'صنف غير معرّف')+'</b>'+(r.sold?' — 🛒 بيع':'')+(bad?' — ❌ غير موجود في رصد':'')+(d[1]?' — '+esc(d[1])+' SAR':'')+'<br>'+chip('#',d[2])+chip('▮',r.g.replace(/^0/,''))+chip('LOT',r.b)+chip('EXP',r.x)+chip('S/N',r.s)+'</div>'}).join('')}
+function draw(){list();var R=rows(),n=0,s=0,bad=0;R.forEach(function(a){n+=a.c;s+=a.sold;if(rasd&&a.st!=='مطابق')bad++});
  $('scSum').textContent='الصافي: '+n+' علبة | مبيعات: '+s+(rasd?' | تشغيلات بها فروقات: '+bad:' | ارفع تقرير رصد للمطابقة');
- $('scT').innerHTML='<tr><th>الصنف / GTIN</th><th>Batch</th><th>الصافي</th><th>بيع</th><th>رصد</th><th>الحالة</th></tr>'+R.slice(0,200).map(function(a){return'<tr><td>'+esc(a.n)+'<br>'+esc(a.g)+'</td><td>'+esc(a.b)+'</td><td>'+a.c+'</td><td>'+a.sold+'</td><td>'+(rasd?a.r:'—')+'</td><td>'+a.st+'</td></tr>'}).join('')}
+ $('scT').innerHTML='<tr><th>الصنف / GTIN</th><th>Batch</th><th>الصافي</th><th>بيع</th><th>رصد</th><th>الحالة</th></tr>'+R.slice(0,200).map(function(a){return'<tr><td>'+esc(a.n||(db[a.g]||[''])[0])+(db[a.g]&&db[a.g][1]?' — '+esc(db[a.g][1])+' SAR':'')+'<br>'+esc(a.g)+'</td><td>'+esc(a.b)+'</td><td>'+a.c+'</td><td>'+a.sold+'</td><td>'+(rasd?a.r:'—')+'</td><td>'+a.st+'</td></tr>'}).join('')}
 $('scF').onchange=function(){var f=this.files[0];if(!f)return;f.arrayBuffer().then(function(b){var w=XLSX.read(b);raw=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:'',raw:false});
  if(!raw.length)return msg('الملف فاضي',0);var H=Object.keys(raw[0]),M=$('scMap');M.hidden=false;
  M.innerHTML=[['g','عمود GTIN',/gtin/i],['b','عمود Batch',/batch|^bn$|lot|تشغيل/i],['q','عمود الكمية',/qty|quantity|count|كمية|عدد/i],['n','اسم الدواء',/name|drug|اسم/i]].map(function(c){return'<label>'+c[1]+' <select data-k="'+c[0]+'"><option value="">—</option>'+H.map(function(h){return'<option'+(c[2].test(h)?' selected':'')+'>'+esc(h)+'</option>'}).join('')+'</select></label>'}).join('')+'<button id="scOk">اعتماد</button>';

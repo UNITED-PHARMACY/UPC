@@ -13942,11 +13942,13 @@ var last_=document.querySelector('.sd-item');if(last_){var btn=document.createEl
 
  /* 1) remember the screen the user is on (by label, so every sidebar item works), and restore it after a reload */
  var NAV_SKIP=/^(sdHub|sdAdminLogin|sdLogout|upLang|upLangFloat)$/;
+ var NAV_ADMIN=/إدارة|الإدارة|تارجت|تارجيت|target|admin|دخول|تسجيل|log ?out/i;
  function navKey(b){return {label:(b.textContent||'').replace(/\s+/g,' ').trim(),id:b.id||'',t:b.dataset.t||'',cls:b.classList.contains('topbar-nav-btn')?'top':'side'}}
  document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('.sd-item,.topbar-nav-btn');
   if(!b||NAV_SKIP.test(b.id||'')||/smart/i.test(b.textContent||''))return;
   if(!b.textContent.trim())return;
+  if(NAV_ADMIN.test(b.textContent))return;
   try{localStorage.setItem(NAV_KEY,JSON.stringify(navKey(b)))}catch(x){}
  },true);
  var tries=0,rt=setInterval(function(){
@@ -13954,13 +13956,13 @@ var last_=document.querySelector('.sd-item');if(last_){var btn=document.createEl
   var d=document.getElementById('dashboard');if(!d||!d.classList.contains('show'))return;
   clearInterval(rt);
   var saved=null;try{saved=JSON.parse(localStorage.getItem(NAV_KEY)||'null')}catch(x){}
-  if(!saved||!saved.label)return;
+  if(!saved||!saved.label||NAV_ADMIN.test(saved.label)){try{localStorage.removeItem(NAV_KEY)}catch(x){}return}
   var pool=Array.prototype.slice.call(document.querySelectorAll(saved.cls==='top'?'.topbar-nav-btn':'.sd-item'));
   var el=null;
   if(saved.t)el=document.querySelector('.sd-item[data-t="'+saved.t+'"]');
   if(!el&&saved.id)el=document.getElementById(saved.id);
   if(!el)el=pool.filter(function(x){return !NAV_SKIP.test(x.id||'')&&(x.textContent||'').replace(/\s+/g,' ').trim()===saved.label})[0];
-  if(el&&!NAV_SKIP.test(el.id||''))setTimeout(function(){el.click()},500);
+  if(el&&!NAV_SKIP.test(el.id||'')&&!NAV_ADMIN.test(el.textContent||'')&&el.offsetParent!==null)setTimeout(function(){el.click()},500);
  },400);
 
  /* 2) one admin hub: every admin tool in one place, manager only */

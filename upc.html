@@ -14099,5 +14099,99 @@ var tries=0,t=setInterval(function(){
  var mb=document.getElementById('navMenuBtn'); if(mb) mb.addEventListener('click',function(){setTimeout(organize,300)});
 })();
 </script>
+<style id="tam-fullpage">
+#targetAdminModal{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;background:#f3f7fb!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;display:none;align-items:flex-start!important;justify-content:center!important;overflow:auto!important;z-index:99985!important;box-shadow:none!important}
+#targetAdminModal[style*="flex"],#targetAdminModal[style*="block"]{display:flex!important}
+#targetAdminModal .tam-card{max-width:1100px!important;width:100%!important;min-height:100vh;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding:28px 36px!important;border-radius:0!important;background:#ffffff!important;box-shadow:none!important;border:0!important;color:#0a1f44!important}
+#targetAdminModal .tam-card h3{color:#0a1f44!important;font-size:24px!important;border-bottom:4px solid #f97316;padding-bottom:10px}
+#targetAdminModal .tam-card label{color:#0a1f44!important;font-weight:700!important}
+#targetAdminModal .tam-card input{background:#ffffff!important;color:#0a1f44!important;border:1px solid #cfe3ec!important;border-radius:10px!important}
+#targetAdminModal .tam-card button.btn-primary{background:linear-gradient(135deg,#0f9d91,#0e7490)!important;color:#fff!important;border:0!important}
+#targetAdminModal .tam-card button:not(.btn-primary){background:#eef6fa!important;color:#0a1f44!important;border:1px solid #cfe3ec!important}
+</style>
+<script id="up-admin-inbox">
+(function(){
+ var TBL={ops:'ops_events',count:'count_submissions',issues:'issue_reports'};
+ function db(){return window.upSB}
+ function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function when(v){try{return v?new Date(v).toLocaleString('en-GB'):''}catch(e){return ''}}
+ function ensureCard(){
+  var card=document.querySelector('#targetAdminModal .tam-card'); if(!card) return null;
+  if(!document.getElementById('admInbox')){
+   var box=document.createElement('div'); box.id='admInbox';
+   box.style.cssText='margin-top:22px;border-top:4px solid #f97316;padding-top:14px';
+   box.innerHTML='<h3 style="margin:0 0 10px;color:#0a1f44;font-size:20px">📥 الوارد من كل الأقسام</h3>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">'
+    +'<select id="admInFilter" style="padding:8px 10px;border-radius:10px;border:1px solid #cfe3ec"><option value="all">كل الأقسام | All</option><option value="ops">التشغيل | Operations</option><option value="count">الجرد | Smart Count</option><option value="issues">البلاغات | Reports</option></select>'
+    +'<button type="button" id="admInRef" class="btn btn-primary">🔄 تحديث</button><span id="admInMsg" style="font-size:13px;color:#4b6785"></span></div>'
+    +'<div id="admInList" style="overflow:auto"></div>';
+   card.appendChild(box);
+   document.getElementById('admInRef').onclick=load;
+   document.getElementById('admInFilter').onchange=load;
+   document.getElementById('admInList').addEventListener('click',function(e){
+    var btn=e.target.closest&&e.target.closest('button[data-del]'); if(!btn) return;
+    delRow(btn.dataset.del,btn.dataset.id);
+   });
+  }
+  return card;
+ }
+ async function delRow(kind,id){
+  if(!confirm('مسح السجل ده نهائياً؟ مش هيرجع تاني.')) return;
+  var c=db(); if(!c) return alert('لا يوجد اتصال بالخادم');
+  var r=await c.from(TBL[kind]).delete().eq('id',id);
+  if(r.error) return alert('تعذر المسح: '+r.error.message);
+  load();
+ }
+ window.admDelRow=delRow;
+ function rowHtml(src,branch,who,date,detail,kind,id){
+  return '<tr><td>'+esc(src)+'</td><td>'+esc(branch)+'</td><td>'+esc(who)+'</td><td dir="ltr">'+esc(when(date))+'</td><td>'+esc(detail)+'</td>'
+   +'<td><button type="button" class="btn btn-del" data-del="'+kind+'" data-id="'+esc(id)+'" style="background:#fff1f2;color:#be123c;border:1px solid #fecdd3;border-radius:10px;padding:6px 10px;font-weight:700;cursor:pointer">🗑️ حذف</button></td></tr>';
+ }
+ async function load(){
+  var c=db(), L=document.getElementById('admInList'), f=document.getElementById('admInFilter').value, m=document.getElementById('admInMsg');
+  if(!c){L.innerHTML='<div>لا يوجد اتصال بالخادم</div>';return}
+  m.textContent='جاري التحميل...';
+  var wantOps=f==='all'||f==='ops', wantCount=f==='all'||f==='count', wantIss=f==='all'||f==='issues';
+  var jobs=[];
+  if(wantOps) jobs.push(c.from('ops_events').select('*').order('id',{ascending:false}).limit(300).then(function(r){return{k:'ops',r:r}}));
+  if(wantCount) jobs.push(c.from('count_submissions').select('*').order('id',{ascending:false}).limit(200).then(function(r){return{k:'count',r:r}}));
+  if(wantIss) jobs.push(c.from('issue_reports').select('*').order('id',{ascending:false}).limit(200).then(function(r){return{k:'issues',r:r}},function(){return{k:'issues',r:{data:[]}}}));
+  var res=await Promise.all(jobs);
+  var rows=[], errs=[];
+  res.forEach(function(x){
+   if(x.r.error){errs.push(x.k+': '+x.r.error.message);return}
+   (x.r.data||[]).forEach(function(e){
+    if(x.k==='ops'){
+     if(e.data&&e.data.void) return;
+     var d=e.data||{};
+     var when0=e.created_at||d.at||d.date||'';
+     rows.push({t:when0, html:rowHtml('التشغيل: '+(e.kind||''),e.branch||d.branch||'',d.who||d.by||'',when0,(d.item||d.note||d.reason||'').toString().slice(0,80),'ops',e.id)});
+    } else if(x.k==='count'){
+     var pl=e.payload||{};
+     rows.push({t:e.created_at, html:rowHtml('الجرد: '+(e.task_name||'جرد حر'),pl.ph||e.shelf||'',e.submitted_by||'',e.created_at,((pl.log||[]).length)+' عملية','count',e.id)});
+    } else {
+     rows.push({t:e.created_at||e.date, html:rowHtml('البلاغات',e.branch||e.branch_code||'',e.who||e.name||e.user||'',e.created_at||e.date,(e.title||e.note||e.message||'').toString().slice(0,80),'issues',e.id)});
+    }
+   });
+  });
+  rows.sort(function(a,b){return (b.t||'')>(a.t||'')?1:-1});
+  L.innerHTML=(errs.length?'<div style="color:#be123c;font-size:13px">'+esc(errs.join(' | '))+'</div>':'')
+   +'<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="background:#eef6fa;color:#0e7490"><th style="padding:8px">المصدر</th><th>الفرع / الصيدلية</th><th>المسؤول</th><th>التاريخ</th><th>التفاصيل</th><th>إجراء</th></tr></thead><tbody>'
+   +(rows.map(function(r){return r.html}).join('')||'<tr><td colspan="6" style="padding:12px;text-align:center">مفيش وارد</td></tr>')+'</tbody></table>';
+  m.textContent='عدد العناصر: '+rows.length;
+ }
+ var orig=window.targetAdminOpen;
+ window.targetAdminOpen=function(){
+  var r=orig?orig.apply(this,arguments):undefined;
+  setTimeout(function(){
+   var card=ensureCard();
+   var ib=document.getElementById('scInbox');
+   if(card&&ib&&!card.contains(ib)) card.appendChild(ib);
+   load();
+  },200);
+  return r;
+ };
+})();
+</script>
 </body>
 </html>

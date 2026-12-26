@@ -14063,5 +14063,41 @@ var tries=0,t=setInterval(function(){
  if(document.readyState!=='loading') run();
 })();
 </script>
+<script id="up-side-organizer">
+(function(){
+ var TITLES=['المبيعات | Sales','التقارير | Reports','التشغيل | Operations','المخزون والطلب | Inventory & ordering','الإدارة | Administration','أخرى | Other'];
+ function cls(b){
+  var x=(b.textContent||'').replace(/\s+/g,' ');
+  var id=(b.id||'')+' '+(b.dataset&&b.dataset.t||'');
+  if(/sdHub|sdAdminLogin|sdLogout|upLang|navBtnTargetAdmin/.test(id)) return 4;
+  if(/Operations Center|مركز العمليات|OPEX|Operational excellence|التميز التشغيلي|Branch reports|بلاغات الفروع/i.test(x)) return 2;
+  if(/SMART URGENT|SMART COUNT|الطلب العاجل|الجرد/i.test(x)) return 3;
+  if(/Reports|التقارير|Code groups|مجموعات الأكواد/i.test(x)) return 1;
+  if(/Sales|المبيعات|Daily|تقييمات|Customer|RADAR|رادار|Area Manager|مدير المنطقة/i.test(x)) return 0;
+  return 5;
+ }
+ function organize(){
+  var nav=document.getElementById('upSide'); if(!nav) return;
+  var items=Array.prototype.slice.call(nav.querySelectorAll('.sd-item'));
+  if(!items.length) return;
+  var buckets=[[],[],[],[],[],[]];
+  items.forEach(function(b){buckets[cls(b)].push(b)});
+  Array.prototype.slice.call(nav.querySelectorAll('details')).forEach(function(d){d.remove()});
+  var foot=nav.querySelector('.sd-foot');
+  buckets.forEach(function(list,gi){
+   if(!list.length) return;
+   var d=document.createElement('details'); d.open=true;
+   var sm=document.createElement('summary'); sm.textContent=TITLES[gi];
+   var wrap=document.createElement('div'); wrap.className='sd-items';
+   list.forEach(function(b){wrap.appendChild(b)});
+   d.appendChild(sm); d.appendChild(wrap);
+   nav.insertBefore(d,foot||null);
+  });
+ }
+ window.upOrganizeSidebar=organize;
+ window.addEventListener('load',function(){[1500,4000,9000,20000].forEach(function(t){setTimeout(organize,t)})});
+ var mb=document.getElementById('navMenuBtn'); if(mb) mb.addEventListener('click',function(){setTimeout(organize,300)});
+})();
+</script>
 </body>
 </html>
